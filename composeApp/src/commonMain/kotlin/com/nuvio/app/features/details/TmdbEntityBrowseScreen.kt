@@ -92,6 +92,7 @@ fun TmdbEntityBrowseScreen(
     onOpenMeta: (MetaPreview) -> Unit,
     modifier: Modifier = Modifier,
     prefetchedData: TmdbEntityBrowseData? = null,
+    indicateStreamAvailability: Boolean = false,
 ) {
     var uiState by remember(entityKind, entityId, prefetchedData) {
         mutableStateOf<EntityBrowseUiState>(
@@ -145,6 +146,7 @@ fun TmdbEntityBrowseScreen(
                     watchedKeys = watchedUiState.watchedKeys,
                     fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                     onOpenMeta = onOpenMeta,
+                    indicateStreamAvailability = indicateStreamAvailability,
                 )
             }
         }
@@ -193,6 +195,7 @@ private fun EntityBrowseContent(
     watchedKeys: Set<String>,
     fullyWatchedSeriesKeys: Set<String>,
     onOpenMeta: (MetaPreview) -> Unit,
+    indicateStreamAvailability: Boolean,
 ) {
     val backgroundUrl = remember(data.rails, sourceType) {
         val preferredMediaType = if (sourceType.trim().equals("movie", ignoreCase = true)) {
@@ -236,6 +239,7 @@ private fun EntityBrowseContent(
                     watchedKeys = watchedKeys,
                     fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                     onOpenMeta = onOpenMeta,
+                    indicateStreamAvailability = indicateStreamAvailability,
                 )
             } else if (data.rails.isEmpty()) {
                 Box(
@@ -276,6 +280,7 @@ private fun EntityBrowseContent(
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                 headerHorizontalPadding = 20.dp,
                                 onPosterClick = onOpenMeta,
+                                indicateStreamAvailability = indicateStreamAvailability,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -301,6 +306,7 @@ private fun WideEntityBrowseContent(
     watchedKeys: Set<String>,
     fullyWatchedSeriesKeys: Set<String>,
     onOpenMeta: (MetaPreview) -> Unit,
+    indicateStreamAvailability: Boolean,
 ) {
     Row(
         modifier = Modifier
@@ -361,6 +367,7 @@ private fun WideEntityBrowseContent(
                             fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                             headerHorizontalPadding = 0.dp,
                             onPosterClick = onOpenMeta,
+                            indicateStreamAvailability = indicateStreamAvailability,
                         )
                     }
                 }

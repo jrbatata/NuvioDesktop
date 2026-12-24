@@ -53,7 +53,9 @@ import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.DesktopNavigationLayout
 import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.ThemeSettingsRepository
+import com.nuvio.app.controller.LocalIsControllerNavigationActive
 import com.nuvio.app.features.streamingplatform.StreamingPlatformDefinition
+import com.nuvio.app.features.streamingplatform.StreamingPlatformQuickRail
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import nuvio.composeapp.generated.resources.Res
@@ -96,10 +98,11 @@ internal fun MainTabsDestination(
         } else {
             liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
         }
-        val useDesktopSidebar = isDesktop &&
-            isTabletLayout &&
+        val isControllerNavigationActive = LocalIsControllerNavigationActive.current
+        val useDesktopSidebar = isTabletLayout &&
             !useNativeBottomTabs &&
-            desktopNavigationLayout == DesktopNavigationLayout.Sidebar
+            desktopNavigationLayout == DesktopNavigationLayout.Sidebar &&
+            (isDesktop || isControllerNavigationActive)
         val useDesktopTopBar = isDesktop && !useNativeBottomTabs && !useDesktopSidebar
         val useFloatingTopBar = !isDesktop && isTabletLayout && !useNativeBottomTabs
         val topChromePadding = if (useFloatingTopBar || useDesktopTopBar) {
@@ -279,6 +282,31 @@ internal fun MainTabsDestination(
                         hazeState = navBarHazeState,
                         scrollState = navBarScrollState,
                         windowWidth = screenWidth,
+                    )
+                    if (onStreamingPlatformSelected != null) {
+                        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                        StreamingPlatformQuickRail(
+                            onPlatformSelected = onStreamingPlatformSelected,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = statusTop + 56.dp),
+                        )
+                    }
+                }
+
+                if (
+                    onStreamingPlatformSelected != null &&
+                    isControllerNavigationActive &&
+                    !isDesktop &&
+                    !useDesktopSidebar &&
+                    !useFloatingTopBar &&
+                    selectedTab == AppScreenTab.Home
+                ) {
+                    StreamingPlatformQuickRail(
+                        onPlatformSelected = onStreamingPlatformSelected,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 80.dp),
                     )
                 }
 

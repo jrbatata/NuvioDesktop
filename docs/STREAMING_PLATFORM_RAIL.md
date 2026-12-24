@@ -32,3 +32,20 @@ Atalhos no **sidebar** (Aparência → Navegação desktop → **Sidebar**) para
 | Telecine Play | 227         |
 
 Ajuste em `StreamingPlatformDefinitions.kt` se a TMDB mudar ids na sua região.
+
+## Onde aparece o rail
+
+| Superfície | Comportamento |
+|------------|----------------|
+| Desktop + Sidebar | Ícones de plataforma na base do rail lateral |
+| Tablet (barra superior) | Chips horizontais abaixo da barra de abas |
+| Android TV / controle | Sidebar estilo desktop quando o foco por controle está ativo e a navegação está em **Sidebar**; chips na home em telefone |
+
+## Home
+
+Fileiras **“Netflix — continuar e destaques”** (e equivalentes) após **Continuar assistindo**:
+
+- itens do CW filtrados por provedor TMDB (região BR quando idioma `pt*`);
+- destaques populares da plataforma quando o CW é curto.
+
+Posteres com ícone verde de **play** quando há addon/plugin compatível para aquele título (`canStream`).

@@ -200,6 +200,7 @@ internal data class AppTabActions(
     val onCollectionsSettingsClick: () -> Unit = {},
     val onWatchPartySettingsClick: () -> Unit = {},
     val onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
+    val onStreamingPlatformSelected: ((StreamingPlatformDefinition) -> Unit)? = null,
     val onRequestedSettingsPageConsumed: () -> Unit = {},
     val onInitialHomeContentRendered: () -> Unit = {},
 )
@@ -264,6 +265,7 @@ internal fun AppTabHost(
                             onContinueWatchingLongPress = actions.onContinueWatchingLongPress,
                             continueWatchingDisintegrationRequest = state.continueWatchingDisintegrationRequest,
                             onFolderClick = actions.onFolderClick,
+                            onStreamingPlatformSelected = actions.onStreamingPlatformSelected,
                             onInitialContentRendered = actions.onInitialHomeContentRendered,
                         )
                     }
@@ -985,7 +987,6 @@ private fun DesktopSidebarProfileTrigger(
     }
 }
 
-@Composable
 @Composable
 private fun DesktopSidebarPlatformItem(
     platform: StreamingPlatformDefinition,

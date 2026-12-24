@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +25,9 @@ import com.nuvio.app.isDesktop
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
+import com.nuvio.app.features.streams.StreamAvailabilityPosterOverlay
 import com.nuvio.app.features.watching.application.WatchingState
+import androidx.compose.ui.Alignment
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.delay
@@ -41,6 +44,7 @@ fun HomeCatalogRowSection(
     onViewAllClick: (() -> Unit)? = null,
     onPosterClick: ((MetaPreview) -> Unit)? = null,
     onPosterLongClick: ((MetaPreview) -> Unit)? = null,
+    indicateStreamAvailability: Boolean = false,
 ) {
     if (sectionPadding != null) {
         HomeCatalogRowSectionContent(
@@ -53,6 +57,7 @@ fun HomeCatalogRowSection(
             onViewAllClick = onViewAllClick,
             onPosterClick = onPosterClick,
             onPosterLongClick = onPosterLongClick,
+            indicateStreamAvailability = indicateStreamAvailability,
         )
     } else {
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -66,6 +71,7 @@ fun HomeCatalogRowSection(
                 onViewAllClick = onViewAllClick,
                 onPosterClick = onPosterClick,
                 onPosterLongClick = onPosterLongClick,
+                indicateStreamAvailability = indicateStreamAvailability,
             )
         }
     }
@@ -82,6 +88,7 @@ private fun HomeCatalogRowSectionContent(
     onViewAllClick: (() -> Unit)?,
     onPosterClick: ((MetaPreview) -> Unit)?,
     onPosterLongClick: ((MetaPreview) -> Unit)?,
+    indicateStreamAvailability: Boolean,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val rowState = rememberLazyListState()
@@ -126,17 +133,24 @@ private fun HomeCatalogRowSectionContent(
     ) { item ->
         val itemOnClick = remember(onPosterClick, item) { onPosterClick?.let { cb -> { cb(item) } } }
         val itemOnLongClick = remember(onPosterLongClick, item) { onPosterLongClick?.let { cb -> { cb(item) } } }
-        HomePosterCard(
-            item = item,
-            useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
-            isWatched = WatchingState.isPosterWatched(
-                watchedKeys = watchedKeys,
+        Box {
+            HomePosterCard(
                 item = item,
-                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-            ),
-            onClick = itemOnClick,
-            onLongClick = itemOnLongClick,
-        )
+                useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
+                isWatched = WatchingState.isPosterWatched(
+                    watchedKeys = watchedKeys,
+                    item = item,
+                    fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                ),
+                onClick = itemOnClick,
+                onLongClick = itemOnLongClick,
+            )
+            StreamAvailabilityPosterOverlay(
+                item = item,
+                enabled = indicateStreamAvailability,
+                modifier = Modifier.align(Alignment.BottomEnd),
+            )
+        }
     }
 }
 

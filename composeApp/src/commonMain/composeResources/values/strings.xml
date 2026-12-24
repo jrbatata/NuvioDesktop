@@ -2114,6 +2114,7 @@
     <string name="sidebar_streaming_platforms">Streaming</string>
     <string name="streaming_platform_addon_catalogs_title">Catalogs from your addons for %1$s</string>
     <string name="streaming_platform_tmdb_disabled">Enable TMDB in Settings and add an API key to browse titles by streaming service.</string>
+    <string name="streaming_platform_home_row_title">%1$s — continue &amp; highlights</string>
     <string name="details_browse_rail_popular">Popular</string>
     <string name="details_browse_rail_recent">Recent</string>
     <string name="details_browse_rail_title">%1$s • %2$s</string>

@@ -1,16 +1,26 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.features.tmdb.TmdbSettingsRepository
+
 object StreamSmartRanker {
 
     fun ranked(streams: List<StreamItem>): List<StreamItem> =
         streams.withIndex().sortedWith(
-            compareByDescending<IndexedValue<StreamItem>> { score(it.value) }
+            compareByDescending<IndexedValue<StreamItem>> { score(it.value, preferPortugueseDub()) }
                 .thenBy { it.index },
         ).map { it.value }
 
-    internal fun score(stream: StreamItem): Int {
+    internal fun preferPortugueseDub(): Boolean {
+        val language = TmdbSettingsRepository.snapshot().language.lowercase()
+        return language.startsWith("pt")
+    }
+
+    internal fun score(stream: StreamItem, preferPortugueseDub: Boolean = preferPortugueseDub()): Int {
         val searchable = stream.searchableText()
         var points = 0
+        if (preferPortugueseDub) {
+            points += portugueseAudioScore(searchable)
+        }
         val height = parseVideoHeight(searchable)
         points += when {
             height >= 2160 -> 420
@@ -36,6 +46,18 @@ object StreamSmartRanker {
         if (stream.serverTarget != null) points += 15
         if (CAM_PATTERN.containsMatchIn(searchable)) points -= 120
         if (TELESYNC_PATTERN.containsMatchIn(searchable)) points -= 100
+        return points
+    }
+
+    internal fun portugueseAudioScore(searchableLowercase: String): Int {
+        var points = 0
+        if (PORTUGUESE_DUB_PATTERN.containsMatchIn(searchableLowercase)) points += 95
+        if (PORTUGUESE_SUB_ONLY_PATTERN.containsMatchIn(searchableLowercase)) points -= 35
+        if (ENGLISH_ONLY_AUDIO_PATTERN.containsMatchIn(searchableLowercase) &&
+            !PORTUGUESE_DUB_PATTERN.containsMatchIn(searchableLowercase)
+        ) {
+            points -= 45
+        }
         return points
     }
 
@@ -75,4 +97,16 @@ object StreamSmartRanker {
     private val SIZE_MB_PATTERN = Regex("""(\d+(?:[.,]\d+)?)\s*mb""", RegexOption.IGNORE_CASE)
     private val CAM_PATTERN = Regex("""\b(cam|hdcam|ts|telesync|scr|screener)\b""", RegexOption.IGNORE_CASE)
     private val TELESYNC_PATTERN = Regex("""\b(hdts|dvdscr)\b""", RegexOption.IGNORE_CASE)
+    private val PORTUGUESE_DUB_PATTERN = Regex(
+        """\b(dublado|dub|dubbed|portugu[eê]s|portuguese|pt-?br|audio\.?pt|\[pt\]|\(pt\)|multi\.?pt)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val PORTUGUESE_SUB_ONLY_PATTERN = Regex(
+        """\b(legendado|legenda|subtitulado|sub\.?pt|pt\.?sub)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val ENGLISH_ONLY_AUDIO_PATTERN = Regex(
+        """\b(english|ingl[eê]s|en-?us|audio\.?en|dual\.?audio)\b""",
+        RegexOption.IGNORE_CASE,
+    )
 }

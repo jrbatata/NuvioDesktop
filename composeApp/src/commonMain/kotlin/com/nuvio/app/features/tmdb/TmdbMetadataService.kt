@@ -51,6 +51,7 @@ object TmdbMetadataService {
     private val trailerCache = mutableMapOf<String, List<MetaTrailer>>()
     private val personCache = mutableMapOf<String, PersonDetail>()
     private val entityBrowseCache = mutableMapOf<String, TmdbEntityBrowseData>()
+    private val flatrateProviderCache = mutableMapOf<String, Set<Int>>()
     private val entityHeaderCache = mutableMapOf<String, TmdbEntityHeader>()
     private val entityRailCache = mutableMapOf<String, List<MetaPreview>>()
     private val backdropCache = linkedMapOf<String, String?>()
@@ -514,6 +515,37 @@ object TmdbMetadataService {
         )
         entityBrowseCache[cacheKey] = data
         data
+    }
+
+    suspend fun flatrateWatchProviderIds(
+        mediaType: String,
+        tmdbId: Int,
+        watchRegion: String,
+    ): Set<Int> = withContext(Dispatchers.Default) {
+        if (tmdbId <= 0) return@withContext emptySet()
+        val normalizedType = TmdbService.normalizeMediaType(mediaType)
+        val region = watchRegion.trim().uppercase().ifBlank { "US" }
+        val cacheKey = "$normalizedType:$tmdbId:$region"
+        synchronized(enrichmentCacheLock) {
+            flatrateProviderCache[cacheKey]
+        }?.let { return@withContext it }
+        val endpoint = when (normalizedType) {
+            "tv" -> "tv/$tmdbId/watch/providers"
+            else -> "movie/$tmdbId/watch/providers"
+        }
+        val response = try {
+            fetch<TmdbWatchProvidersResponse>(endpoint = endpoint)
+        } catch (e: Exception) {
+            log.w(e) { "watch/providers failed for $endpoint" }
+            null
+        }
+        val ids = response?.results?.get(region)?.flatrate.orEmpty()
+            .mapNotNull { it.providerId }
+            .toSet()
+        synchronized(enrichmentCacheLock) {
+            flatrateProviderCache[cacheKey] = ids
+        }
+        ids
     }
 
     suspend fun fetchWatchProviderBrowse(
@@ -2445,6 +2477,23 @@ private data class TmdbNetworkDetailsResponse(
     val homepage: String? = null,
     @SerialName("logo_path") val logoPath: String? = null,
     @SerialName("origin_country") val originCountry: String? = null,
+)
+
+@Serializable
+private data class TmdbWatchProvidersResponse(
+    val results: Map<String, TmdbWatchProviderRegion> = emptyMap(),
+)
+
+@Serializable
+private data class TmdbWatchProviderRegion(
+    val link: String? = null,
+    val flatrate: List<TmdbWatchProviderCompany> = emptyList(),
+)
+
+@Serializable
+private data class TmdbWatchProviderCompany(
+    @SerialName("provider_id") val providerId: Int? = null,
+    @SerialName("provider_name") val providerName: String? = null,
 )
 
 @Serializable

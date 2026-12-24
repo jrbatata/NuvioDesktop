@@ -16,9 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -131,6 +131,9 @@ import kotlin.time.TimeSource
 import com.nuvio.app.features.home.components.continueWatchingHeroViewportReserveHeight
 import com.nuvio.app.features.home.components.homeCatalogPreviewLimitForWidth
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
+import com.nuvio.app.features.streamingplatform.StreamingPlatformHomeRow
+import com.nuvio.app.features.streamingplatform.StreamingPlatformHomeRowSection
+import com.nuvio.app.features.streamingplatform.buildStreamingPlatformHomeRows
 import com.nuvio.app.features.home.components.rememberContinueWatchingLayout
 import kotlinx.coroutines.CancellationException
 import nuvio.composeapp.generated.resources.*
@@ -152,6 +155,7 @@ fun HomeScreen(
     onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
     continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
     onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
+    onStreamingPlatformSelected: ((com.nuvio.app.features.streamingplatform.StreamingPlatformDefinition) -> Unit)? = null,
     onInitialContentRendered: (() -> Unit)? = null,
 ) {
     LaunchedEffect(Unit) {
@@ -679,6 +683,13 @@ fun HomeScreen(
         )
     }
     val hasContinueWatchingRows = continueWatchingItems.isNotEmpty() || upcomingItems.isNotEmpty()
+
+    var streamingPlatformHomeRows by remember(activeProfileId) {
+        mutableStateOf<List<StreamingPlatformHomeRow>>(emptyList())
+    }
+    LaunchedEffect(continueWatchingItems, activeProfileId) {
+        streamingPlatformHomeRows = buildStreamingPlatformHomeRows(continueWatchingItems)
+    }
 
     LaunchedEffect(activeProfileId) {
         continueWatchingListState.scrollToItem(0)
@@ -1372,6 +1383,22 @@ fun HomeScreen(
                         onItemLongPress = onContinueWatchingLongPress,
                         disintegrationRequest = continueWatchingDisintegrationRequest,
                     )
+
+                    streamingPlatformHomeRows.forEach { platformRow ->
+                        item(key = "platform_home:${platformRow.titleKey}", contentType = "platform_home") {
+                            StreamingPlatformHomeRowSection(
+                                row = platformRow,
+                                sectionPadding = homeSectionPadding,
+                                watchedKeys = watchedUiState.watchedKeys,
+                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                onPosterClick = onPosterClick,
+                                onPosterLongClick = onPosterLongClick,
+                                onViewAllPlatform = onStreamingPlatformSelected?.let { open ->
+                                    { open(platformRow.platform) }
+                                },
+                            )
+                        }
+                    }
 
                     keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                         val settingsItem = keyedSettingsItem.value

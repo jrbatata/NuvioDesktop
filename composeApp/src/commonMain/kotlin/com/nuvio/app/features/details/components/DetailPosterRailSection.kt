@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
+import com.nuvio.app.features.streams.StreamAvailabilityPosterOverlay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -48,6 +50,7 @@ fun DetailPosterRailSection(
     sourceLabel: String? = null,
     onPosterClick: ((MetaPreview) -> Unit)? = null,
     onPosterLongClick: ((MetaPreview) -> Unit)? = null,
+    indicateStreamAvailability: Boolean = false,
 ) {
     if (items.isEmpty()) return
     val posterCardStyle = rememberPosterCardStyleUiState()
@@ -93,18 +96,25 @@ fun DetailPosterRailSection(
                 val cardItem = remember(item, localizedBackdrop.url) {
                     localizedBackdrop.url?.let { item.copy(banner = it) } ?: item
                 }
-                HomePosterCard(
-                    item = cardItem,
-                    useLandscapeBackdropMode = landscape,
-                    showLandscapeOverlay = false,
-                    isWatched = WatchingState.isPosterWatched(
-                        watchedKeys = watchedKeys,
+                Box {
+                    HomePosterCard(
+                        item = cardItem,
+                        useLandscapeBackdropMode = landscape,
+                        showLandscapeOverlay = false,
+                        isWatched = WatchingState.isPosterWatched(
+                            watchedKeys = watchedKeys,
+                            item = item,
+                            fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                        ),
+                        onClick = onPosterClick?.let { { it(item) } },
+                        onLongClick = onPosterLongClick?.let { { it(item) } },
+                    )
+                    StreamAvailabilityPosterOverlay(
                         item = item,
-                        fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                    ),
-                    onClick = onPosterClick?.let { { it(item) } },
-                    onLongClick = onPosterLongClick?.let { { it(item) } },
-                )
+                        enabled = indicateStreamAvailability,
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                    )
+                }
             }
         }
 

@@ -22,3 +22,5 @@ Com auto-play ativo, o detalhe do título costuma mostrar **Escolher fonte** / p
 Prioridade aproximada: 1080p/4K > 720p > 480p/360p; bônus por tamanho de arquivo informado; penalidade para cam/ts/screener.
 
 Ajuste fino em `composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamSmartRanker.kt`.
+
+Com idioma TMDB em português (`pt*`), o modo **SMART** prioriza releases com **dublado PT** no título/descrição (ex.: “Dublado”, “PT-BR”) e penaliza só legenda ou áudio inglês explícito.

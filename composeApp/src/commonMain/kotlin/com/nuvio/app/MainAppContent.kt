@@ -1725,6 +1725,11 @@ internal fun MainAppContent(
                                     requestedSettingsPageName = null
                                 },
                                 onInitialHomeContentRendered = { initialHomeReady = true },
+                                onStreamingPlatformSelected = { platform ->
+                                    navController.navigate(
+                                        StreamingPlatformRoute(platformSlug = platform.id.routeSlug),
+                                    )
+                                },
                             )
                         },
                         onBack = {

@@ -123,6 +123,7 @@ fun StreamingPlatformHubScreen(
                     onBack = onBack,
                     onOpenMeta = onOpenMeta,
                     prefetchedData = state.data,
+                    indicateStreamAvailability = true,
                     modifier = Modifier.weight(1f),
                 )
             }
