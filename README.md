@@ -29,6 +29,18 @@ cd NuvioDesktop
 
 ### Run the app
 
+macOS / Linux without the Android SDK (desktop app only):
+
+```bash
+./gradlew :composeApp:run -PnuvioDesktopOnly=true
+```
+
+Or set once per shell: `export NUVIO_DESKTOP_ONLY=1` then `./gradlew :composeApp:run`.
+
+If you have Android Studio installed, you can instead add `local.properties` with `sdk.dir=/Users/<you>/Library/Android/sdk` and run without the flag above.
+
+Install [Git LFS](https://git-lfs.com) before the first build (`brew install git-lfs && git lfs install && git lfs pull`).
+
 ```bash
 ./gradlew :composeApp:run
 ```

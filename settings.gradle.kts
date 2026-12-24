@@ -32,11 +32,19 @@ dependencyResolutionManagement {
     }
 }
 
+// Skip Android modules when building/running desktop only (no ANDROID_HOME / sdk.dir needed).
+val nuvioDesktopOnly =
+    startParameter.projectProperties["nuvioDesktopOnly"] == "true" ||
+        System.getenv("NUVIO_DESKTOP_ONLY")?.equals("true", ignoreCase = true) == true ||
+        System.getenv("NUVIO_DESKTOP_ONLY") == "1"
+
 include(":composeApp")
-include(":androidApp")
 include(":desktopSentry")
 if (!System.getProperty("os.name").contains("win", ignoreCase = true)) {
     include(":composeMediaPlayer")
     project(":composeMediaPlayer").projectDir = file("vendor/compose-media-player/mediaplayer")
 }
-include(":baselineprofile")
+if (!nuvioDesktopOnly) {
+    include(":androidApp")
+    include(":baselineprofile")
+}
