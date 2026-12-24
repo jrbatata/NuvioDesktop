@@ -62,9 +62,15 @@ fun StreamingPlatformHubScreen(
     var browseState by remember(platform.id) {
         mutableStateOf<PlatformHubBrowseState>(PlatformHubBrowseState.Loading)
     }
-    val addons by AddonRepository.addons.collectAsStateWithLifecycle()
-    val addonCatalogs = remember(addons, platform.id) {
-        matchingAddonCatalogsForPlatform(platform, buildHomeCatalogDefinitions(addons.enabledAddons()))
+    val addonUiState by remember {
+        AddonRepository.initialize()
+        AddonRepository.uiState
+    }.collectAsStateWithLifecycle()
+    val addonCatalogs = remember(addonUiState.addons, platform.id) {
+        matchingAddonCatalogsForPlatform(
+            platform,
+            buildHomeCatalogDefinitions(addonUiState.addons.enabledAddons()),
+        )
     }
     val tmdbDisabledMessage = stringResource(Res.string.streaming_platform_tmdb_disabled)
 

@@ -230,7 +230,7 @@ internal fun detailScrolledBackgroundAlpha(
 
 @Composable
 @OptIn(ExperimentalSharedTransitionApi::class)
-fun MetaDetailsScreen(
+internal fun MetaDetailsScreen(
     type: String,
     id: String,
     onBack: () -> Unit,

@@ -3,17 +3,12 @@ package com.nuvio.app
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.nuvio.app.CatalogLaunchStore
-import com.nuvio.app.features.catalog.CatalogLaunch
 import com.nuvio.app.features.catalog.CatalogTarget
-import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.streamingplatform.StreamingPlatformHubScreen
 import com.nuvio.app.features.streamingplatform.streamingPlatformForSlug
 import com.nuvio.app.navigation.CatalogRoute
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.StreamingPlatformRoute
-import com.nuvio.app.navigation.rememberGuardedPopBackStack
-import com.nuvio.app.navigation.rememberOpenMeta
 
 @Composable
 internal fun StreamingPlatformDestination(

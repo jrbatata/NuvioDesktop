@@ -98,7 +98,7 @@ internal fun MainTabsDestination(
         } else {
             liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
         }
-        val isControllerNavigationActive = LocalIsControllerNavigationActive.current
+        val isControllerNavigationActive = LocalIsControllerNavigationActive.current == true
         val useDesktopSidebar = isTabletLayout &&
             !useNativeBottomTabs &&
             desktopNavigationLayout == DesktopNavigationLayout.Sidebar &&
