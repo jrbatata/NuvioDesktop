@@ -53,6 +53,7 @@ import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.DesktopNavigationLayout
 import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.ThemeSettingsRepository
+import com.nuvio.app.features.streamingplatform.StreamingPlatformDefinition
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import nuvio.composeapp.generated.resources.Res
@@ -80,6 +81,7 @@ internal fun MainTabsDestination(
     actions: (isTabletLayout: Boolean) -> AppTabActions,
     onBack: () -> Unit,
     onTabSelected: (AppScreenTab) -> Unit,
+    onStreamingPlatformSelected: ((StreamingPlatformDefinition) -> Unit)? = null,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
 ) {
@@ -259,6 +261,7 @@ internal fun MainTabsDestination(
                         selectedTab = selectedTab,
                         navBarStyleSetting = navBarStyleSetting,
                         onTabSelected = onTabSelected,
+                        onStreamingPlatformSelected = onStreamingPlatformSelected,
                         onProfileSelected = onProfileSelected,
                         onAddProfileRequested = onAddProfileRequested,
                         modifier = Modifier.align(Alignment.CenterStart),
@@ -337,6 +340,7 @@ private fun DesktopHoverSidebarHost(
     selectedTab: AppScreenTab,
     navBarStyleSetting: NavBarStyle,
     onTabSelected: (AppScreenTab) -> Unit,
+    onStreamingPlatformSelected: ((StreamingPlatformDefinition) -> Unit)?,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
     modifier: Modifier = Modifier,
@@ -360,6 +364,7 @@ private fun DesktopHoverSidebarHost(
     DesktopHoverSidebar(
         selectedTab = selectedTab,
         onTabSelected = onTabSelected,
+        onStreamingPlatformSelected = onStreamingPlatformSelected,
         onProfileSelected = onProfileSelected,
         onAddProfileRequested = onAddProfileRequested,
         sidebarExpanded = isSidebarExpanded,

@@ -516,6 +516,67 @@ object TmdbMetadataService {
         data
     }
 
+    suspend fun fetchWatchProviderBrowse(
+        watchProviderId: Int,
+        platformName: String,
+        watchRegion: String,
+    ): TmdbEntityBrowseData? = withContext(Dispatchers.Default) {
+        val settings = TmdbSettingsRepository.snapshot()
+        if (!settings.enabled) return@withContext null
+        val language = normalizeTmdbLanguage(settings.language)
+        val normalizedRegion = watchRegion.trim().uppercase().ifBlank { "US" }
+        val cacheKey = "watch:$watchProviderId:$normalizedRegion:$language"
+        entityBrowseCache[cacheKey]?.let { return@withContext it }
+
+        val rails = coroutineScope {
+            buildEntityMediaOrder(TmdbEntityKind.COMPANY, "tv")
+                .flatMap { mediaType ->
+                    TmdbEntityRailType.entries.map { railType ->
+                        async {
+                            val pageResult = fetchWatchProviderRailPage(
+                                watchProviderId = watchProviderId,
+                                watchRegion = normalizedRegion,
+                                mediaType = mediaType,
+                                railType = railType,
+                                language = language,
+                                page = 1,
+                            )
+                            if (pageResult.items.isEmpty()) {
+                                null
+                            } else {
+                                TmdbEntityRail(
+                                    mediaType = mediaType,
+                                    railType = railType,
+                                    items = pageResult.items,
+                                    currentPage = 1,
+                                    hasMore = pageResult.hasMore,
+                                )
+                            }
+                        }
+                    }
+                }
+                .awaitAll()
+                .filterNotNull()
+        }
+
+        if (rails.isEmpty()) return@withContext null
+
+        val data = TmdbEntityBrowseData(
+            header = TmdbEntityHeader(
+                id = watchProviderId,
+                kind = TmdbEntityKind.COMPANY,
+                name = platformName,
+                logo = null,
+                originCountry = normalizedRegion,
+                secondaryLabel = null,
+                description = null,
+            ),
+            rails = rails,
+        )
+        entityBrowseCache[cacheKey] = data
+        data
+    }
+
     suspend fun fetchEntityRailPage(
         entityKind: TmdbEntityKind,
         entityId: Int,
@@ -608,6 +669,97 @@ object TmdbMetadataService {
             )
         } catch (e: Exception) {
             log.w(e) { "Failed to fetch entity rail ${railType.value}/${mediaType.value} for $entityId" }
+            TmdbEntityRailPageResult(items = emptyList(), hasMore = false)
+        }
+
+        if (result.items.isNotEmpty()) {
+            entityRailCache[cacheKey] = result.items
+        }
+        return result
+    }
+
+    suspend fun fetchWatchProviderRailPage(
+        watchProviderId: Int,
+        watchRegion: String,
+        mediaType: TmdbEntityMediaType,
+        railType: TmdbEntityRailType,
+        language: String,
+        page: Int,
+    ): TmdbEntityRailPageResult {
+        val cacheKey = "watch:$watchProviderId:$watchRegion:${mediaType.value}:${railType.value}:$language:page:$page"
+        entityRailCache[cacheKey]?.let { cached ->
+            return TmdbEntityRailPageResult(items = cached, hasMore = cached.isNotEmpty())
+        }
+
+        val voteCountFloor = if (railType == TmdbEntityRailType.TOP_RATED) ENTITY_TOP_RATED_VOTE_FLOOR else null
+
+        val result = try {
+            val sortBy = when (mediaType) {
+                TmdbEntityMediaType.MOVIE -> when (railType) {
+                    TmdbEntityRailType.POPULAR -> "popularity.desc"
+                    TmdbEntityRailType.TOP_RATED -> "vote_average.desc"
+                    TmdbEntityRailType.RECENT -> "primary_release_date.desc"
+                }
+                TmdbEntityMediaType.TV -> when (railType) {
+                    TmdbEntityRailType.POPULAR -> "popularity.desc"
+                    TmdbEntityRailType.TOP_RATED -> "vote_average.desc"
+                    TmdbEntityRailType.RECENT -> "first_air_date.desc"
+                }
+            }
+
+            val endpoint = when (mediaType) {
+                TmdbEntityMediaType.MOVIE -> "discover/movie"
+                TmdbEntityMediaType.TV -> "discover/tv"
+            }
+
+            suspend fun loadDiscover(requestLanguage: String): TmdbDiscoverResponse? {
+                val queryParams = buildMap {
+                    put("language", requestLanguage)
+                    put("page", page.toString())
+                    put("sort_by", sortBy)
+                    put("with_watch_providers", watchProviderId.toString())
+                    put("watch_region", watchRegion)
+                    put("with_watch_monetization_types", "flatrate|free|ads|rent|buy")
+                    if (voteCountFloor != null) put("vote_count.gte", voteCountFloor.toString())
+                }
+                return fetch<TmdbDiscoverResponse>(endpoint = endpoint, query = queryParams)
+            }
+
+            val response = loadDiscover(language)
+            val results = response?.results.orEmpty()
+            val totalPages = response?.totalPages ?: page
+
+            val isCjkLanguage = language.startsWith("ja") ||
+                language.startsWith("ko") ||
+                language.startsWith("zh")
+            val englishTitlesById = if (
+                language != "en" &&
+                !isCjkLanguage &&
+                discoverResultsContainCjkTitles(results)
+            ) {
+                englishDiscoverTitlesById(loadDiscover("en")?.results.orEmpty())
+            } else {
+                emptyMap()
+            }
+
+            val mappedItems = results
+                .filter { it.id > 0 }
+                .mapNotNull { item ->
+                    mapEntityDiscoverResult(
+                        result = item,
+                        mediaType = mediaType,
+                        preferredLanguage = language,
+                        englishTitlesById = englishTitlesById,
+                    )
+                }
+                .take(ENTITY_RAIL_MAX_ITEMS)
+
+            TmdbEntityRailPageResult(
+                items = mappedItems,
+                hasMore = page < totalPages && mappedItems.isNotEmpty(),
+            )
+        } catch (e: Exception) {
+            log.w(e) { "Failed to fetch watch-provider rail ${railType.value}/${mediaType.value} for $watchProviderId" }
             TmdbEntityRailPageResult(items = emptyList(), hasMore = false)
         }
 

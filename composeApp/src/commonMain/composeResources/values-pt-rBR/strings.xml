@@ -2011,6 +2011,9 @@
     <string name="details_browse_kind_company">Empresa de produção</string>
     <string name="details_browse_kind_network">Emissora</string>
     <string name="details_browse_load_failed">Não foi possível carregar %1$s</string>
+    <string name="sidebar_streaming_platforms">Streaming</string>
+    <string name="streaming_platform_addon_catalogs_title">Catálogos dos seus addons — %1$s</string>
+    <string name="streaming_platform_tmdb_disabled">Ative o TMDB em Ajustes e informe uma chave de API para ver o catálogo por serviço de streaming.</string>
     <string name="details_browse_rail_popular">Populares</string>
     <string name="details_browse_rail_recent">Recentes</string>
     <string name="details_browse_rail_title">%1$s • %2$s</string>

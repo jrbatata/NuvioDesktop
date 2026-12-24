@@ -71,6 +71,14 @@ data class EntityBrowseRoute(
         get() = entityName
 }
 
+@Serializable
+data class StreamingPlatformRoute(
+    val platformSlug: String,
+) : AppRoute {
+    override val title: String
+        get() = platformSlug
+}
+
 /** A settings leaf promoted from the former in-screen page state machine. */
 @Serializable
 data class SettingsPageRoute(

@@ -1735,6 +1735,11 @@ internal fun MainAppContent(
                             }
                         },
                         onTabSelected = ::handleRootTabClick,
+                        onStreamingPlatformSelected = { platform ->
+                            navController.navigate(
+                                StreamingPlatformRoute(platformSlug = platform.id.routeSlug),
+                            )
+                        },
                         onProfileSelected = { profile ->
                             profileSwitchLoading = true
                             NativeTabBridge.publishTabBarVisible(false)
@@ -1775,6 +1780,9 @@ internal fun MainAppContent(
                 }
                 entry<EntityBrowseRoute> { route ->
                     EntityDestination(route = route, navController = navController)
+                }
+                entry<StreamingPlatformRoute> { route ->
+                    StreamingPlatformDestination(route = route, navController = navController)
                 }
                 entry<StreamRoute>(
                     metadata = if (isDesktop) {

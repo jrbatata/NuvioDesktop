@@ -2111,6 +2111,9 @@
     <string name="details_browse_kind_company">Production Company</string>
     <string name="details_browse_kind_network">Network</string>
     <string name="details_browse_load_failed">Could not load %1$s</string>
+    <string name="sidebar_streaming_platforms">Streaming</string>
+    <string name="streaming_platform_addon_catalogs_title">Catalogs from your addons for %1$s</string>
+    <string name="streaming_platform_tmdb_disabled">Enable TMDB in Settings and add an API key to browse titles by streaming service.</string>
     <string name="details_browse_rail_popular">Popular</string>
     <string name="details_browse_rail_recent">Recent</string>
     <string name="details_browse_rail_title">%1$s • %2$s</string>

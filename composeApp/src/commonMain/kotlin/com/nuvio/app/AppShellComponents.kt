@@ -99,6 +99,8 @@ import com.nuvio.app.features.search.SearchScreen
 import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.SettingsScreen
 import com.nuvio.app.features.settings.ThemeSettingsRepository
+import com.nuvio.app.features.streamingplatform.StreamingPlatformCatalog
+import com.nuvio.app.features.streamingplatform.StreamingPlatformDefinition
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.isDesktop
 import com.nuvio.app.navigation.AppRoute
@@ -115,6 +117,7 @@ import nuvio.composeapp.generated.resources.compose_nav_settings
 import nuvio.composeapp.generated.resources.compose_settings_page_root
 import nuvio.composeapp.generated.resources.sidebar_library
 import nuvio.composeapp.generated.resources.sidebar_search
+import nuvio.composeapp.generated.resources.sidebar_streaming_platforms
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -128,6 +131,7 @@ private val DesktopSidebarProfileStackRowHeight = 44.dp
 private val DesktopSidebarProfileStackRowGap = 4.dp
 private val DesktopSidebarProfileStackTopGap = 6.dp
 private val DesktopSidebarProfileStackNavGap = 12.dp
+private val DesktopSidebarPlatformItemHeight = 44.dp
 
 @Composable
 internal fun rememberGuardedPopBackStack(
@@ -714,6 +718,7 @@ private fun TabletTopPillItem(
 internal fun DesktopHoverSidebar(
     selectedTab: AppScreenTab,
     onTabSelected: (AppScreenTab) -> Unit,
+    onStreamingPlatformSelected: ((StreamingPlatformDefinition) -> Unit)? = null,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
     sidebarExpanded: Boolean = false,
@@ -880,6 +885,42 @@ internal fun DesktopHoverSidebar(
                     )
                 }
             }
+
+            if (onStreamingPlatformSelected != null) {
+                val platformRailBottomPadding = 14.dp
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(bottom = platformRailBottomPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AnimatedVisibility(
+                        visible = sidebarExpanded,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.sidebar_streaming_platforms),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tokens.colors.textMuted,
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+                    StreamingPlatformCatalog.forEach { platform ->
+                        DesktopSidebarPlatformItem(
+                            platform = platform,
+                            expanded = sidebarExpanded,
+                            onClick = {
+                                onProfileStackVisibleChange(false)
+                                onStreamingPlatformSelected(platform)
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -936,6 +977,80 @@ private fun DesktopSidebarProfileTrigger(
                         color = tokens.colors.textPrimary,
                         maxLines = 1,
                         softWrap = false,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@Composable
+private fun DesktopSidebarPlatformItem(
+    platform: StreamingPlatformDefinition,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    val tokens = MaterialTheme.nuvio
+    val label = platform.displayName
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(DesktopSidebarPlatformItemHeight)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .controllerFocusable(
+                id = "sidebar_platform_${platform.id.routeSlug}",
+                zone = ControllerFocusZone.Navigation,
+                shape = RoundedCornerShape(14.dp),
+                cornerRadius = 14.dp,
+                selectLabel = label,
+                onSelect = onClick,
+            ),
+        color = Color.Transparent,
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(DesktopSidebarIconSlotSize),
+                color = platform.brandColor,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Text(
+                        text = platform.shortLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(animationSpec = tween(160)) + expandHorizontally(
+                    expandFrom = Alignment.Start,
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                ),
+                exit = shrinkHorizontally(
+                    shrinkTowards = Alignment.Start,
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                ) + fadeOut(
+                    animationSpec = tween(80, delayMillis = 120),
+                ),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = tokens.colors.textPrimary,
+                        maxLines = 1,
                         overflow = TextOverflow.Clip,
                     )
                 }

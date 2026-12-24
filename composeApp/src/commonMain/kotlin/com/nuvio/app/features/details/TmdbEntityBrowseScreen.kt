@@ -91,9 +91,12 @@ fun TmdbEntityBrowseScreen(
     onBack: () -> Unit,
     onOpenMeta: (MetaPreview) -> Unit,
     modifier: Modifier = Modifier,
+    prefetchedData: TmdbEntityBrowseData? = null,
 ) {
-    var uiState by remember(entityKind, entityId) {
-        mutableStateOf<EntityBrowseUiState>(EntityBrowseUiState.Loading)
+    var uiState by remember(entityKind, entityId, prefetchedData) {
+        mutableStateOf<EntityBrowseUiState>(
+            prefetchedData?.let(EntityBrowseUiState::Success) ?: EntityBrowseUiState.Loading,
+        )
     }
     val watchedUiState by remember {
         WatchedRepository.ensureLoaded()
@@ -102,7 +105,11 @@ fun TmdbEntityBrowseScreen(
     val fullyWatchedSeriesKeys by WatchedRepository.fullyWatchedSeriesKeys.collectAsStateWithLifecycle()
     val loadFailedMessage = stringResource(Res.string.details_browse_load_failed, entityName)
 
-    LaunchedEffect(entityKind, entityId) {
+    LaunchedEffect(entityKind, entityId, prefetchedData) {
+        if (prefetchedData != null) {
+            uiState = EntityBrowseUiState.Success(prefetchedData)
+            return@LaunchedEffect
+        }
         uiState = EntityBrowseUiState.Loading
         val data = TmdbMetadataService.fetchEntityBrowse(
             entityKind = entityKind,
