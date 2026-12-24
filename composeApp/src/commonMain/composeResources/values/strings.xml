@@ -1819,6 +1819,7 @@
     <string name="person_known_for">Known for: %1$s</string>
     <string name="person_latest">Latest</string>
     <string name="person_load_failed">Could not load details for %1$s</string>
+    <string name="person_resolving_filmography">Looking up filmography…</string>
     <string name="person_popular">Popular</string>
     <string name="person_something_wrong">Something went wrong</string>
     <string name="person_upcoming">Upcoming</string>

@@ -1269,6 +1269,8 @@
     <string name="settings_playback_source_scope_installed_addons_only">Apenas addons instalados</string>
     <string name="settings_playback_source_scope_installed_addons_only_description">Reprodução automática considera apenas streams vindas de seus addons instalados.</string>
     <string name="settings_playback_stream_selection_mode">Seleção automática de stream</string>
+    <string name="settings_playback_stream_selection_mode_smart">Escolha inteligente de qualidade</string>
+    <string name="settings_playback_stream_selection_mode_smart_description">Pular a lista de fontes e reproduzir o stream com melhor qualidade (resolução, tamanho e sinais de release).</string>
     <string name="settings_playback_stream_selection_mode_first_stream">Reproduzir primeira fonte automaticamente</string>
     <string name="settings_playback_stream_selection_mode_first_stream_description">Reproduzir a primeira fonte disponível automaticamente.</string>
     <string name="settings_playback_stream_selection_mode_manual">Manual (escolher stream)</string>
@@ -1721,6 +1723,7 @@
     <string name="person_known_for">Conhecido por: %1$s</string>
     <string name="person_latest">Mais recentes</string>
     <string name="person_load_failed">Não foi possível carregar detalhes para %1$s</string>
+    <string name="person_resolving_filmography">Buscando filmografia…</string>
     <string name="person_popular">Populares</string>
     <string name="person_something_wrong">Algo deu errado</string>
     <string name="person_upcoming">Próximos</string>

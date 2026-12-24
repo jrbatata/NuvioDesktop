@@ -238,6 +238,10 @@ fun MetaDetailsScreen(
     onPlayManually: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onOpenMeta: ((MetaPreview) -> Unit)? = null,
     onCastClick: ((MetaPerson, String?) -> Unit)? = null,
+    navController: com.nuvio.app.navigation.NuvioNavigator? = null,
+    directorRoleLabel: String = "",
+    writerRoleLabel: String = "",
+    creatorRoleLabel: String = "",
     onCompanyClick: ((MetaCompany, String) -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -260,6 +264,18 @@ fun MetaDetailsScreen(
     val uiState by MetaDetailsRepository.uiState.collectAsStateWithLifecycle()
     val displayedMeta = uiState.meta?.takeIf { it.type == type && it.id == id }
         ?: MetaDetailsRepository.peek(type, id)
+    val smartCastClick = if (navController != null && displayedMeta != null) {
+        com.nuvio.app.features.persondiscovery.rememberCastPersonClickHandler(
+            navController = navController,
+            contextMeta = displayedMeta,
+            directorRole = directorRoleLabel,
+            writerRole = writerRoleLabel,
+            creatorRole = creatorRoleLabel,
+        )
+    } else {
+        null
+    }
+    val effectiveCastClick = onCastClick ?: smartCastClick
     val metaScreenSettingsUiState by remember {
         MetaScreenSettingsRepository.ensureLoaded()
         MetaScreenSettingsRepository.uiState
@@ -1515,7 +1531,7 @@ fun MetaDetailsScreen(
                                         },
                                         onSeasonLongPress = { season -> selectedSeasonForActions = season },
                                         onOpenMeta = onOpenMeta,
-                                        onCastClick = onCastClick,
+                                        onCastClick = effectiveCastClick,
                                         onCompanyClick = onCompanyClick,
                                         sharedTransitionScope = sharedTransitionScope,
                                         animatedVisibilityScope = animatedVisibilityScope,
@@ -1683,7 +1699,7 @@ fun MetaDetailsScreen(
                                         onEpisodeLongPress = { video -> selectedEpisodeForActions = video },
                                         onSeasonLongPress = { season -> selectedSeasonForActions = season },
                                         onOpenMeta = onOpenMeta,
-                                        onCastClick = onCastClick,
+                                        onCastClick = effectiveCastClick,
                                         onCompanyClick = onCompanyClick,
                                         sharedTransitionScope = sharedTransitionScope,
                                         animatedVisibilityScope = animatedVisibilityScope,
@@ -2767,8 +2783,10 @@ private fun ConfiguredMetaSections(
                 }
             }
             MetaScreenSectionKey.CAST -> {
+                val directorRole = stringResource(Res.string.person_role_director)
+                val writerRole = stringResource(Res.string.person_role_writer)
                 DetailCastSection(
-                    cast = meta.cast,
+                    cast = meta.castForPersonBrowsing(directorRole, writerRole),
                     showHeader = showHeader,
                     horizontalScrollPadding = horizontalScrollPadding,
                     onCastClick = onCastClick,

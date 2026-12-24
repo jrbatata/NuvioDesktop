@@ -241,6 +241,46 @@ object TmdbMetadataService {
         }
     }
 
+    private val personSearchCache = mutableMapOf<String, Int?>()
+
+    suspend fun searchPersonId(
+        query: String,
+        releaseYear: Int? = null,
+        preferCrewDepartment: Boolean = false,
+    ): Int? = withContext(Dispatchers.Default) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return@withContext null
+        val settings = TmdbSettingsRepository.snapshot()
+        if (!settings.enabled) return@withContext null
+        val language = normalizeTmdbLanguage(settings.language)
+        val cacheKey = "${trimmed.lowercase()}|${releaseYear ?: 0}|$preferCrewDepartment|$language"
+        personSearchCache[cacheKey]?.let { return@withContext it }
+
+        val response = fetch<TmdbPersonSearchResponse>(
+            endpoint = "search/person",
+            query = mapOf(
+                "query" to trimmed,
+                "language" to language,
+                "include_adult" to "false",
+            ),
+        )
+        val hits = response?.results.orEmpty().map {
+            com.nuvio.app.features.persondiscovery.PersonSearchHit(
+                id = it.id,
+                name = it.name.orEmpty(),
+                knownForDepartment = it.knownForDepartment,
+                popularity = it.popularity ?: 0.0,
+            )
+        }
+        val picked = com.nuvio.app.features.persondiscovery.CastPersonResolver.pickBestSearchMatch(
+            query = trimmed,
+            results = hits,
+            preferCrewDepartment = preferCrewDepartment,
+        )
+        personSearchCache[cacheKey] = picked
+        picked
+    }
+
     private fun shouldPreferCrewCredits(knownForDepartment: String?): Boolean {
         val department = knownForDepartment?.trim()?.lowercase() ?: return false
         return department.isNotBlank() && department != "acting" && department != "actors"
@@ -2104,6 +2144,19 @@ private data class TmdbEpisodeResponse(
     @SerialName("air_date") val airDate: String? = null,
     val runtime: Int? = null,
     @SerialName("episode_number") val episodeNumber: Int? = null,
+)
+
+@Serializable
+private data class TmdbPersonSearchResponse(
+    val results: List<TmdbPersonSearchResult> = emptyList(),
+)
+
+@Serializable
+private data class TmdbPersonSearchResult(
+    val id: Int = 0,
+    val name: String? = null,
+    @SerialName("known_for_department") val knownForDepartment: String? = null,
+    val popularity: Double? = null,
 )
 
 // ─── Person Detail Models ───
