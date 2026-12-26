@@ -34,7 +34,7 @@ internal actual fun sampleArtwork(image: Image): ArtworkSample? {
     return ArtworkSample(bitmap.asComposeImageBitmap(), bitmap.asImage())
 }
 
-internal actual fun prepareArtworkBackdrop(image: Image): ImageBitmap {
+internal actual fun readArtworkPixels(image: Image): ArtworkPixels {
     val source = image.toBitmap()
     val info = ImageInfo(source.width, source.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
     val bytes = requireNotNull(source.readPixels(info, source.width * 4))
@@ -45,7 +45,11 @@ internal actual fun prepareArtworkBackdrop(image: Image): ImageBitmap {
             ((bytes[offset + 1].toInt() and 255) shl 8) or
             (bytes[offset + 2].toInt() and 255)
     }
-    blurBackdropPixels(pixels, source.width, source.height)
+    return ArtworkPixels(pixels, source.width, source.height)
+}
+
+internal actual fun ArtworkPixels.toImageBitmap(): ImageBitmap {
+    val bytes = ByteArray(pixels.size * 4)
     pixels.forEachIndexed { index, pixel ->
         val offset = index * 4
         bytes[offset] = (pixel ushr 16).toByte()
@@ -54,6 +58,7 @@ internal actual fun prepareArtworkBackdrop(image: Image): ImageBitmap {
         bytes[offset + 3] = (pixel ushr 24).toByte()
     }
     return Bitmap().apply {
-        check(installPixels(info, bytes, source.width * 4))
+        val info = ImageInfo(this@toImageBitmap.width, this@toImageBitmap.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
+        check(installPixels(info, bytes, this@toImageBitmap.width * 4))
     }.asComposeImageBitmap()
 }

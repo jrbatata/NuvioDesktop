@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +51,7 @@ private fun StreamingPlatformChip(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = platform.brandColor.copy(alpha = 0.92f),
+        color = Color.White.copy(alpha = 0.12f),
         modifier = Modifier.controllerFocusable(
             id = "platform_chip_${platform.id.routeSlug}",
             zone = ControllerFocusZone.Navigation,
@@ -63,12 +61,11 @@ private fun StreamingPlatformChip(
             onSelect = onClick,
         ),
     ) {
-        Text(
-            text = platform.displayName,
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
+        StreamingPlatformLogo(
+            platform = platform,
+            height = 18.dp,
+            maxWidth = 84.dp,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            maxLines = 1,
         )
     }
 }

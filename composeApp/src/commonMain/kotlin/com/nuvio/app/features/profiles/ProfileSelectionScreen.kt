@@ -88,8 +88,14 @@ fun ProfileSelectionScreen(
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var pinDialogProfile by remember { mutableStateOf<NuvioProfile?>(null) }
-    var isEditMode by remember { mutableStateOf(false) }
+    var isEditMode by remember { mutableStateOf(profileState.profiles.isEmpty()) }
     var hoveredProfileIndex by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(profileState.profiles, interactionEnabled) {
+        if (interactionEnabled && profileState.profiles.isEmpty()) {
+            onAddProfile()
+        }
+    }
 
     LaunchedEffect(startupUnlockProfileIndex) {
         if (startupUnlockProfileIndex != null && interactionEnabled && !isEditMode) {
@@ -197,7 +203,7 @@ fun ProfileSelectionScreen(
                     fontSize = 30.sp,
                     letterSpacing = 0.sp,
                 ),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = Color.White,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.graphicsLayer {
                     alpha = titleAlpha.value
@@ -208,7 +214,8 @@ fun ProfileSelectionScreen(
             Spacer(modifier = Modifier.height(if (isTabletLayout) 28.dp else 48.dp))
 
             val profiles = profileState.profiles
-            val items = profiles.size + if (isEditMode && profiles.size < MAX_PROFILES) 1 else 0
+            val showAddProfile = profiles.size < MAX_PROFILES && (isEditMode || profiles.isEmpty())
+            val items = profiles.size + if (showAddProfile) 1 else 0
 
             if (isTabletLayout) {
                 Box(
@@ -295,18 +302,9 @@ fun ProfileSelectionScreen(
             Box(
                 modifier = Modifier
                     .graphicsLayer { alpha = manageAlpha.value }
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        if (isEditMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else Color.Transparent,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (isEditMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                        shape = RoundedCornerShape(24.dp),
-                    )
-                    .nuvioFocusBorder(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color.White.copy(alpha = if (isEditMode) 0.28f else 0.18f))
+                    .nuvioFocusBorder(RoundedCornerShape(percent = 50))
                     .clickable(enabled = interactionEnabled) { isEditMode = !isEditMode }
                     .padding(horizontal = 24.dp, vertical = 10.dp),
             ) {
@@ -317,8 +315,7 @@ fun ProfileSelectionScreen(
                         stringResource(Res.string.profile_manage_profiles)
                     },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (isEditMode) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color.White,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

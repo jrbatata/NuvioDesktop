@@ -28,7 +28,7 @@ class HomeBackgroundSettingsTest {
     val compose = createComposeRule()
 
     @Test
-    fun heroBackgroundDefaultsToNormalAndRestoresSavedModes() {
+    fun heroBackgroundDefaultsToCinematicAndRestoresSavedModes() {
         val store = DesktopStorage.store("nuvio_poster_card_style")
         val key = ProfileScopedKey.of("poster_card_style")
         val original = store.getString(key)
@@ -40,7 +40,7 @@ class HomeBackgroundSettingsTest {
         try {
             store.remove(key)
             repository.onProfileChanged()
-            assertEquals(MetaScreenBackgroundMode.Normal, repository.uiState.value.homeBackgroundMode)
+            assertEquals(MetaScreenBackgroundMode.Cinematic, repository.uiState.value.homeBackgroundMode)
             store.putString(key, "{}")
             repository.onProfileChanged()
             compose.setContent {
@@ -58,8 +58,9 @@ class HomeBackgroundSettingsTest {
             }
             compose.onNodeWithText(cinematic).assertDoesNotExist()
             compose.runOnIdle { heroEnabled = true }
-            compose.onNodeWithText(normal).assertIsSelected()
+            compose.onNodeWithText(cinematic).assertIsSelected()
             for ((label, mode) in listOf(
+                normal to MetaScreenBackgroundMode.Normal,
                 dominant to MetaScreenBackgroundMode.DominantColor,
                 cinematic to MetaScreenBackgroundMode.Cinematic,
             )) {

@@ -322,6 +322,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     }
     val playerControlsState = PlayerControlsState(
         chapters = controlChapters,
+        trackShortcuts = if (isDesktop) trackShortcuts().map { it.toControlItem() } else emptyList(),
+        releaseYear = metaUiState.meta?.takeIf { it.id == parentMetaId }?.releaseInfo
+            ?.let { Regex("\\d{4}").find(it)?.value }.orEmpty(),
+        moreActionsLabel = stringResource(Res.string.player_more_actions),
         chapterTitleEnabled = playerSettingsUiState.chapterTitleEnabled,
         chaptersLabel = stringResource(Res.string.compose_player_chapters),
         chaptersPanelTitle = stringResource(Res.string.compose_player_panel_chapters, chapters.size),
@@ -1246,6 +1250,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
             }
             selectBuiltInSubtitleByUser(index)
         }
+        "trackShortcut" -> trackShortcuts().getOrNull(value.toInt())?.let(::applyTrackShortcut)
         "selectAudioTrack" -> {
             // The controls webview sends the track id (trackIdValue); map it back
             // to the logical index that selectAudioTrack() expects (falling back to

@@ -66,6 +66,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.buildAddonCatalogRefreshSignature
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.features.home.components.HomeSourceOnboarding
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.core.ui.posterGridColumnCountForCatalogWidth
@@ -81,8 +82,6 @@ import kotlinx.coroutines.flow.map
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_retry
 import nuvio.composeapp.generated.resources.compose_nav_search
-import nuvio.composeapp.generated.resources.home_empty_no_sources_title
-import nuvio.composeapp.generated.resources.search_empty_no_sources_message
 import nuvio.composeapp.generated.resources.compose_search_clear
 import nuvio.composeapp.generated.resources.compose_search_discover_title
 import nuvio.composeapp.generated.resources.compose_search_empty_failed_message
@@ -105,6 +104,7 @@ fun SearchScreen(
     onPosterLongClick: ((MetaPreview) -> Unit)? = null,
     searchFocusRequestCount: Int = 0,
     scrollToTopRequests: Flow<Unit> = emptyFlow(),
+    onConnectServer: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
     var isSearchFocused by remember { mutableStateOf(false) }
@@ -357,6 +357,7 @@ fun SearchScreen(
                     onTypeSelected = SearchRepository::selectDiscoverType,
                     onCatalogSelected = SearchRepository::selectDiscoverCatalog,
                     onGenreSelected = SearchRepository::selectDiscoverGenre,
+                    onConnectServer = onConnectServer,
                     onRetry = {
                         NetworkStatusRepository.requestRefresh(force = true)
                         if (addonsUiState.addons.firstEnabledManifestError() != null) {
@@ -399,6 +400,7 @@ fun SearchScreen(
                                 reason = uiState.emptyStateReason,
                                 errorMessage = uiState.errorMessage,
                                 networkCondition = networkStatusUiState.condition,
+                                onConnectServer = onConnectServer,
                                 onRetry = {
                                     if (normalizedQuery.isNotBlank()) {
                                         NetworkStatusRepository.requestRefresh(force = true)
@@ -453,6 +455,7 @@ private fun SearchEmptyStateCard(
     errorMessage: String?,
     networkCondition: NetworkCondition,
     onRetry: (() -> Unit)? = null,
+    onConnectServer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (
@@ -472,8 +475,11 @@ private fun SearchEmptyStateCard(
 
     when (reason) {
         SearchEmptyStateReason.NoActiveAddons -> {
-            title = stringResource(Res.string.home_empty_no_sources_title)
-            message = stringResource(Res.string.search_empty_no_sources_message)
+            HomeSourceOnboarding(
+                modifier = modifier,
+                onConnectServer = onConnectServer,
+            )
+            return
         }
 
         SearchEmptyStateReason.NoSearchCatalogs -> {

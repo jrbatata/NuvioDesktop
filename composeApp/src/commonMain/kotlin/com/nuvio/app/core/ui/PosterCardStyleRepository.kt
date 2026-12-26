@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.isDesktop
 import com.nuvio.app.features.details.MetaScreenBackgroundMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,8 +14,10 @@ import kotlin.math.roundToInt
 internal const val DefaultPosterCardWidthDp = 126
 internal const val DefaultPosterCardHeightDp = 189
 internal const val DefaultPosterCardCornerRadiusDp = 12
-private val DefaultHomeBackgroundMode = MetaScreenBackgroundMode.Normal
-internal const val DefaultHoverPreviewOpenDelayMillis = 2_000
+// The desktop home follows the TV: the featured title, blurred, behind the whole page.
+private val DefaultHomeBackgroundMode =
+    if (isDesktop) MetaScreenBackgroundMode.Cinematic else MetaScreenBackgroundMode.Normal
+internal const val DefaultHoverPreviewOpenDelayMillis = 500
 internal const val MinHoverPreviewOpenDelayMillis = 500
 internal const val MaxHoverPreviewOpenDelayMillis = 5_000
 internal const val HoverPreviewOpenDelayStepMillis = 500
@@ -53,6 +56,7 @@ private data class StoredPosterCardStylePreferences(
     val alwaysShowLandscapeClearlogo: Boolean = false,
     val animatedArtworkMode: String = AnimatedArtworkMode.Always.name,
     val showLibraryBadge: Boolean = true,
+    val reduceAnimations: Boolean = false,
 )
 
 data class PosterCardStyleUiState(
@@ -71,6 +75,7 @@ data class PosterCardStyleUiState(
     val alwaysShowLandscapeClearlogo: Boolean = false,
     val animatedArtworkMode: AnimatedArtworkMode = AnimatedArtworkMode.Always,
     val showLibraryBadge: Boolean = true,
+    val reduceAnimations: Boolean = false,
 )
 
 object PosterCardStyleRepository {
@@ -205,6 +210,13 @@ object PosterCardStyleRepository {
         persist()
     }
 
+    fun setReduceAnimations(enabled: Boolean) {
+        ensureLoaded()
+        if (_uiState.value.reduceAnimations == enabled) return
+        _uiState.value = _uiState.value.copy(reduceAnimations = enabled)
+        persist()
+    }
+
     fun resetToDefaults() {
         ensureLoaded()
         val defaults = PosterCardStyleUiState(
@@ -216,6 +228,7 @@ object PosterCardStyleRepository {
             homeHeroTrailerEnabled = _uiState.value.homeHeroTrailerEnabled,
             homeBackgroundMode = _uiState.value.homeBackgroundMode,
             animatedArtworkMode = _uiState.value.animatedArtworkMode,
+            reduceAnimations = _uiState.value.reduceAnimations,
         )
         if (_uiState.value == defaults) return
         _uiState.value = defaults
@@ -262,6 +275,7 @@ object PosterCardStyleRepository {
                     .firstOrNull { it.name == stored.animatedArtworkMode }
                     ?: AnimatedArtworkMode.Always,
                 showLibraryBadge = stored.showLibraryBadge,
+                reduceAnimations = stored.reduceAnimations,
             )
         } else {
             PosterCardStyleUiState()
@@ -287,6 +301,7 @@ object PosterCardStyleRepository {
                     alwaysShowLandscapeClearlogo = _uiState.value.alwaysShowLandscapeClearlogo,
                     animatedArtworkMode = _uiState.value.animatedArtworkMode.name,
                     showLibraryBadge = _uiState.value.showLibraryBadge,
+                    reduceAnimations = _uiState.value.reduceAnimations,
                 ),
             ),
         )

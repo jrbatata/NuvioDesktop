@@ -50,20 +50,20 @@ object NuvioTokens {
     object Radius {
         val none = Space.none
         val xs = Space.s4
-        val sm = Space.s6
-        val md = Space.s8
-        val lg = Space.s12
-        val xl = Space.s16
-        val xxl = Space.s24
+        val sm = Space.s10
+        val md = Space.s16
+        val lg = Space.s20
+        val xl = Space.s28
+        val xxl = Space.s28
         val full = 999.dp
 
-        val card = xxl
-        val compactCard = lg
-        val sheet = xxl
+        val card = Space.s20
+        val compactCard = Space.s16
+        val sheet = Space.s28
         val dialog = Space.s28
-        val button = xl
+        val button = full
         val chip = full
-        val poster = lg
+        val poster = Space.s16
         val avatar = full
         val playerPanel = xxl
     }
@@ -128,14 +128,14 @@ object NuvioTokens {
         val labelSm = 12.sp
         val bodySm = 13.sp
         val bodyMd = 14.sp
-        val bodyApp = 15.sp
-        val bodyLg = 16.sp
+        val bodyApp = 17.sp
+        val bodyLg = 17.sp
         val titleSm = 18.sp
-        val headline = 26.sp
+        val headline = 22.sp
         val titleMd = 22.sp
         val titleLg = 28.sp
-        val displaySm = 32.sp
-        val pageDisplay = 38.sp
+        val displaySm = 28.sp
+        val pageDisplay = 34.sp
         val displayMd = 48.sp
     }
 
@@ -147,12 +147,12 @@ object NuvioTokens {
         val bodyApp = 22.sp
         val bodyLg = 22.sp
         val titleSm = 22.sp
-        val materialTitleLarge = 24.sp
-        val headline = 30.sp
+        val materialTitleLarge = 26.sp
+        val headline = 26.sp
         val titleMd = 26.sp
         val titleLg = 32.sp
-        val displaySm = 36.sp
-        val pageDisplay = 42.sp
+        val displaySm = 32.sp
+        val pageDisplay = 38.sp
         val displayMd = 52.sp
     }
 
@@ -371,9 +371,9 @@ internal fun defaultNuvioThemeTokens(
     colorScheme: ColorScheme?,
 ): NuvioThemeTokens {
     val background = if (amoled) Color.Black else palette.background
-    val textPrimary = Color(0xFFF5F7F8)
-    val textSecondary = Color(0xFFB8BEC5)
-    val textMuted = Color(0xFF969CA3)
+    val textPrimary = Color.White
+    val textSecondary = Color(0xFFB3B3B3)
+    val textMuted = Color(0xFF8E8E93)
     val surface = palette.backgroundElevated
     val surfaceCard = palette.backgroundCard
     val accent = palette.secondary
@@ -387,7 +387,7 @@ internal fun defaultNuvioThemeTokens(
             background = background,
             backgroundAmoled = Color.Black,
             surface = surface,
-            surfaceElevated = surface,
+            surfaceElevated = palette.surfaceVariant,
             surfaceCard = surfaceCard,
             surfaceSheet = surface,
             surfaceDialog = surface,
@@ -403,9 +403,9 @@ internal fun defaultNuvioThemeTokens(
             onAccent = palette.onSecondary,
             focusRing = palette.focusRing,
             focusBackground = palette.focusBackground,
-            borderSubtle = borderSubtle,
-            borderDefault = borderDefault,
-            borderStrong = Color(0xFF3A4040),
+            borderSubtle = Color.White.copy(alpha = 0.12f),
+            borderDefault = Color.White.copy(alpha = 0.12f),
+            borderStrong = Color.White.copy(alpha = 0.18f),
             borderFocus = palette.focusRing,
             borderSelected = accent.copy(alpha = NuvioTokens.Opacity.strong),
             success = Color(0xFF66BB6A),
@@ -429,10 +429,10 @@ internal fun defaultNuvioThemeTokens(
             parentalGuide = Color(0xFF5D1F1F),
         ),
         spacing = NuvioSpacingTokens(
-            screenHorizontal = NuvioTokens.Space.s16,
+            screenHorizontal = NuvioTokens.Space.s20,
             screenTop = NuvioTokens.Space.s10,
             screenBottom = NuvioTokens.Space.s18,
-            sectionGap = NuvioTokens.Space.s24,
+            sectionGap = NuvioTokens.Space.s28,
             listGap = NuvioTokens.Space.s12,
             railGap = NuvioTokens.Space.s14,
             cardPadding = NuvioTokens.Space.s18,

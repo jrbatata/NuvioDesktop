@@ -1,5 +1,8 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
+import com.nuvio.app.isDesktop
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -47,11 +50,14 @@ internal fun backdropControlColor(default: Color): Color =
     }
 
 private val backdropCache = linkedMapOf<String, ImageBitmap>()
-internal val backdropScrim = Brush.verticalGradient(
+private val mobileBackdropScrim = Brush.verticalGradient(
     0f to Color.Black.copy(alpha = 0.34f),
     0.55f to Color.Black.copy(alpha = 0.48f),
     1f to Color.Black.copy(alpha = 0.64f),
 )
+
+/** The desktop page is painted with the colours of the art, already mixed into the page colour. */
+internal val backdropScrim: Brush = if (isDesktop) SolidColor(Color.Transparent) else mobileBackdropScrim
 
 internal suspend fun loadArtworkThumbnail(context: PlatformContext, imageUrl: String): coil3.Image? {
     val request = ImageRequest.Builder(context)
@@ -65,15 +71,17 @@ internal suspend fun loadArtworkThumbnail(context: PlatformContext, imageUrl: St
 @Composable
 internal fun rememberArtworkBackdrop(imageUrl: String?, enabled: Boolean = true): ImageBitmap? {
     val context = LocalPlatformContext.current
-    var image by remember(imageUrl) { mutableStateOf(backdropCache[imageUrl]) }
+    val background = MaterialTheme.colorScheme.background
+    val key = "$imageUrl|${background.toArgb()}"
+    var image by remember(key) { mutableStateOf(backdropCache[key]) }
 
-    LaunchedEffect(imageUrl, enabled, context) {
+    LaunchedEffect(key, enabled, context) {
         if (!enabled || imageUrl.isNullOrBlank() || image != null) return@LaunchedEffect
         val source = loadArtworkThumbnail(context, imageUrl) ?: return@LaunchedEffect
         val blurred = withContext(Dispatchers.Default) {
-            runCatching { prepareArtworkBackdrop(source) }.getOrNull()
+            runCatching { prepareArtworkBackdrop(source, background) }.getOrNull()
         } ?: return@LaunchedEffect
-        backdropCache[imageUrl] = blurred
+        backdropCache[key] = blurred
         if (backdropCache.size > 8) backdropCache.remove(backdropCache.keys.first())
         image = blurred
     }
@@ -138,7 +146,13 @@ internal class ArtworkSample(val bitmap: ImageBitmap, val image: coil3.Image)
 
 internal expect fun sampleArtwork(image: coil3.Image): ArtworkSample?
 
-internal expect fun prepareArtworkBackdrop(image: coil3.Image): ImageBitmap
+/** The page behind a title: its colours as light on desktop, a blurred copy of its art elsewhere. */
+internal fun prepareArtworkBackdrop(image: coil3.Image, background: Color): ImageBitmap {
+    val source = readArtworkPixels(image)
+    if (isDesktop) return ambientColorField(source, background.toArgb()).toImageBitmap()
+    blurBackdropPixels(source.pixels, source.width, source.height)
+    return source.toImageBitmap()
+}
 
 internal fun blurBackdropPixels(pixels: IntArray, width: Int, height: Int) {
     require(width > 0 && height > 0 && pixels.size == width * height)

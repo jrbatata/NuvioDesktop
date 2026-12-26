@@ -409,7 +409,7 @@ private fun EntityIdentitySidebar(
                 text = when (header.kind) {
                     TmdbEntityKind.COMPANY -> stringResource(Res.string.details_browse_kind_company)
                     TmdbEntityKind.NETWORK -> stringResource(Res.string.details_browse_kind_network)
-                }.uppercase(),
+                },
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.6.sp,
@@ -565,7 +565,7 @@ private fun EntitySidebarFact(
 @Composable
 private fun EntitySidebarLabel(text: String) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = MaterialTheme.typography.labelSmall.copy(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.0.sp,

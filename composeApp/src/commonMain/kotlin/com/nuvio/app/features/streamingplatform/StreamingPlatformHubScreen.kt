@@ -1,5 +1,7 @@
 package com.nuvio.app.features.streamingplatform
 
+import androidx.compose.runtime.mutableIntStateOf
+import com.nuvio.app.isDesktop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,7 +76,9 @@ fun StreamingPlatformHubScreen(
     }
     val tmdbDisabledMessage = stringResource(Res.string.streaming_platform_tmdb_disabled)
 
-    LaunchedEffect(platform.id, watchRegion) {
+    var attempt by remember(platform.id) { mutableIntStateOf(0) }
+
+    LaunchedEffect(platform.id, watchRegion, attempt) {
         browseState = PlatformHubBrowseState.Loading
         val settings = TmdbSettingsRepository.snapshot()
         if (!settings.enabled) {
@@ -82,7 +86,7 @@ fun StreamingPlatformHubScreen(
             return@LaunchedEffect
         }
         val data = TmdbMetadataService.fetchWatchProviderBrowse(
-            watchProviderId = platform.tmdbWatchProviderId,
+            watchProviderIds = platform.watchProviderIds,
             platformName = platform.displayName,
             watchRegion = watchRegion,
         )
@@ -93,6 +97,38 @@ fun StreamingPlatformHubScreen(
         } else {
             PlatformHubBrowseState.Error(tmdbDisabledMessage)
         }
+    }
+
+    if (isDesktop) {
+        val catalogStrip: (@Composable () -> Unit)? = if (addonCatalogs.isEmpty()) null else {
+            {
+                PlatformAddonCatalogStrip(
+                    platformName = platform.displayName,
+                    addonCatalogs = addonCatalogs,
+                    onOpenAddonCatalog = onOpenAddonCatalog,
+                )
+            }
+        }
+        when (val state = browseState) {
+            PlatformHubBrowseState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            is PlatformHubBrowseState.Error -> DesktopHubEmpty(
+                platform = platform,
+                message = state.message.takeUnless { TmdbSettingsRepository.snapshot().enabled },
+                onRetry = { attempt++ },
+                addonCatalogs = catalogStrip,
+                modifier = modifier,
+            )
+            is PlatformHubBrowseState.Ready -> DesktopHubContent(
+                platform = platform,
+                rails = state.data.rails,
+                onOpenMeta = onOpenMeta,
+                addonCatalogs = catalogStrip,
+                modifier = modifier,
+            )
+        }
+        return
     }
 
     when (val state = browseState) {
@@ -198,7 +234,7 @@ private fun PlatformHubFallbackContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         NuvioBackButton(onClick = onBack)
-        Text(text = platform.displayName, style = MaterialTheme.typography.headlineSmall)
+        StreamingPlatformLogo(platform = platform, height = 28.dp, maxWidth = 160.dp)
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,

@@ -328,14 +328,8 @@ internal object NativePlayerBridge {
             "party.css" to readResourceBytes("/player-ui/party.css"),
             "party.js" to readResourceBytes("/player-ui/party.js"),
             "loading-indicator.js" to readResourceBytes("/player-ui/loading-indicator.js"),
-            "fonts/jetbrains_sans_regular.ttf" to readResourceBytes(
-                "/composeResources/nuvio.composeapp.generated.resources/font/jetbrains_sans_regular.ttf",
-            ),
-            "fonts/jetbrains_sans_semibold.ttf" to readResourceBytes(
-                "/composeResources/nuvio.composeapp.generated.resources/font/jetbrains_sans_semibold.ttf",
-            ),
-            "fonts/jetbrains_sans_bold.ttf" to readResourceBytes(
-                "/composeResources/nuvio.composeapp.generated.resources/font/jetbrains_sans_bold.ttf",
+            "fonts/inter_variable.ttf" to readResourceBytes(
+                "/composeResources/nuvio.composeapp.generated.resources/font/inter_variable.ttf",
             ),
         )
         val root = DesktopCache.installVersionedFiles("player-ui", files).toFile()
@@ -347,23 +341,9 @@ internal object NativePlayerBridge {
     private fun nativePlayerFontFaces(): String =
         """
             @font-face {
-              font-family: "Nuvio JetBrains Sans";
-              src: url("fonts/jetbrains_sans_regular.ttf") format("truetype");
-              font-weight: 400;
-              font-style: normal;
-              font-display: block;
-            }
-            @font-face {
-              font-family: "Nuvio JetBrains Sans";
-              src: url("fonts/jetbrains_sans_semibold.ttf") format("truetype");
-              font-weight: 600;
-              font-style: normal;
-              font-display: block;
-            }
-            @font-face {
-              font-family: "Nuvio JetBrains Sans";
-              src: url("fonts/jetbrains_sans_bold.ttf") format("truetype");
-              font-weight: 700 900;
+              font-family: "Kino Inter";
+              src: url("fonts/inter_variable.ttf") format("truetype");
+              font-weight: 100 900;
               font-style: normal;
               font-display: block;
             }

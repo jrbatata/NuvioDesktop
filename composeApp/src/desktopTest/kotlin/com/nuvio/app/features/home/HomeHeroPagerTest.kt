@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.DesktopSidebarCollapsedWidth
 import com.nuvio.app.core.ui.LocalVerticalBarWidth
 import com.nuvio.app.features.home.components.HomeHeroSection
+import com.nuvio.app.features.home.components.DesktopHeroActions
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,8 +35,9 @@ class HomeHeroPagerTest {
     val compose = createComposeRule()
 
     private val items = List(8) { index ->
-        MetaPreview(id = "hero-$index", type = "movie", name = "Hero $index")
+        MetaPreview(id = "hero-$index", type = "movie", name = "Hero $index", banner = "hero-$index")
     }
+    private val actions = DesktopHeroActions({ true }, {}, {}, {}, { null })
 
     @Test
     fun backdropFillsTheWindowAndScrollsAwayWithTheHero() {
@@ -49,7 +51,7 @@ class HomeHeroPagerTest {
                     state = state,
                     contentPadding = PaddingValues(start = sidebar),
                 ) {
-                    item { HomeHeroSection(items.take(1), viewportHeight = viewportHeight, listState = state) }
+                    item { HomeHeroSection(items.take(1), viewportHeight = viewportHeight, listState = state, desktopActions = actions) }
                     item { Spacer(Modifier.size(200.dp, viewportHeight).testTag("catalog")) }
                 }
             }
@@ -91,7 +93,7 @@ class HomeHeroPagerTest {
         swipeRight()
         assertSettledHero(expectedIndex = 7)
 
-        compose.mainClock.advanceTimeBy(6_000L)
+        compose.mainClock.advanceTimeBy(9_000L)
         assertSettledHero(expectedIndex = 0)
     }
 
@@ -101,6 +103,7 @@ class HomeHeroPagerTest {
                 HomeHeroSection(
                     items = items,
                     modifier = Modifier.width(960.dp).testTag("hero"),
+                    desktopActions = actions,
                 )
             }
         }

@@ -40,6 +40,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** The colours reach the bottom of the window under the shade the rows sit on. */
+private const val SHADED_MARGIN = 0.04f
+
 class HomeBackdropTest {
     @get:Rule val compose = createComposeRule()
     @get:Rule val folder = TemporaryFolder()
@@ -78,7 +81,7 @@ class HomeBackdropTest {
         }
 
         if (mode.usesBackdropBackground) {
-            compose.waitUntil(5_000) { catalogColor().let { it.red > it.blue + 0.15f } }
+            compose.waitUntil(5_000) { catalogColor().let { it.red > it.blue + SHADED_MARGIN } }
         }
     }
 
@@ -88,7 +91,7 @@ class HomeBackdropTest {
         this.mode = mode
         showHome()
         val hero = compose.onNodeWithTag("hero")
-        fun mixed(color: Color) = minOf(color.red, color.blue) > 0.12f && abs(color.red - color.blue) < 0.08f
+        fun mixed(color: Color) = abs(color.red - color.blue) < 0.08f
         hero.performTouchInput {
             down(Offset(width * 0.75f, height * 0.3f))
             moveTo(Offset(width * 0.25f, height * 0.3f))
@@ -96,7 +99,7 @@ class HomeBackdropTest {
         compose.waitUntil(5_000) { mixed(backdrop.color.value) && mixed(catalogColor()) }
         hero.performTouchInput { up() }
         compose.waitForIdle()
-        assertTrue(catalogColor().let { it.blue > it.red + 0.15f })
+        assertTrue(catalogColor().let { it.blue > it.red + SHADED_MARGIN })
         assertTrue(backdrop.color.value.let { it.blue > it.red + 0.15f })
         hero.performTouchInput {
             down(Offset(width * 0.25f, height * 0.3f))
@@ -105,7 +108,7 @@ class HomeBackdropTest {
         assertTrue(mixed(backdrop.color.value) && mixed(catalogColor()))
         hero.performTouchInput { up() }
         compose.waitForIdle()
-        assertTrue(catalogColor().let { it.red > it.blue + 0.15f })
+        assertTrue(catalogColor().let { it.red > it.blue + SHADED_MARGIN })
     }
 
     @Test
@@ -133,7 +136,7 @@ class HomeBackdropTest {
         load("red", 0xFFC63B30.toInt())
         val red = catalogColor()
         val tint = backdrop.color.value
-        assertTrue(red.red > red.blue + 0.15f)
+        assertTrue(red.red > red.blue + SHADED_MARGIN)
         val next = backdrop.pagerState.currentPage + 1
         compose.runOnIdle { backdrop.pagerState.requestScrollToPage(next) }
         compose.waitForIdle()
@@ -141,7 +144,7 @@ class HomeBackdropTest {
         assertEquals(red, catalogColor())
         assertEquals(tint, backdrop.color.value)
         load("blue", 0xFF226BC2.toInt())
-        assertTrue(catalogColor().let { it.blue > it.red + 0.15f })
+        assertTrue(catalogColor().let { it.blue > it.red + SHADED_MARGIN })
         assertTrue(backdrop.color.value.let { it.blue > it.red + 0.15f })
     }
 
@@ -151,9 +154,9 @@ class HomeBackdropTest {
         showHome()
         compose.runOnIdle { list.requestScrollToItem(1) }
         compose.runOnIdle { mode = MetaScreenBackgroundMode.Cinematic }
-        compose.waitUntil(5_000) { catalogColor().let { it.red > it.blue + 0.15f } }
+        compose.waitUntil(5_000) { catalogColor().let { it.red > it.blue + SHADED_MARGIN } }
         compose.runOnIdle { mode = MetaScreenBackgroundMode.DominantColor }
-        assertTrue(catalogColor().let { it.red > it.blue + 0.15f })
+        assertTrue(catalogColor().let { it.red > it.blue + SHADED_MARGIN })
     }
 
     @Test
@@ -161,7 +164,7 @@ class HomeBackdropTest {
         showHome()
         val home = compose.onNodeWithTag("home")
         compose.onNodeWithTag("hero").performTouchInput { swipeLeft() }
-        compose.waitUntil(5_000) { catalogColor().let { it.blue > it.red + 0.15f } }
+        compose.waitUntil(5_000) { catalogColor().let { it.blue > it.red + SHADED_MARGIN } }
         compose.runOnIdle { list.requestScrollToItem(1) }
         val solid = home.captureToImage().toPixelMap()
         assertEquals(solid[100, 100], solid[100, 600])
@@ -174,7 +177,7 @@ class HomeBackdropTest {
         compose.runOnIdle { mode = MetaScreenBackgroundMode.Normal }
         compose.waitUntil(5_000) { catalogColor().blue < 0.1f }
         compose.runOnIdle { mode = MetaScreenBackgroundMode.DominantColor }
-        compose.waitUntil(5_000) { catalogColor().let { it.blue > it.red + 0.15f } }
+        compose.waitUntil(5_000) { catalogColor().let { it.blue > it.red + SHADED_MARGIN } }
     }
 
     private fun hero(name: String, rgb: Int): MetaPreview {

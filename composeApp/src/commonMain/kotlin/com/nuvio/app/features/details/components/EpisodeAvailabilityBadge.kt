@@ -25,7 +25,7 @@ internal fun EpisodeAvailabilityBadge(
     if (video.available && isEpisodeReleaseAired(video.released) != false) return
 
     Text(
-        text = stringResource(Res.string.episodes_unavailable).uppercase(),
+        text = stringResource(Res.string.episodes_unavailable),
         modifier = modifier
             .background(Color(0xCC5D4037), RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 3.dp),

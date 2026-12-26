@@ -1,5 +1,25 @@
 package com.nuvio.app
 
+import com.nuvio.app.features.home.components.LocalOpenPlugins
+import com.nuvio.app.features.details.components.LocalConfigureSources
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwitchAccount
+import androidx.compose.material.icons.filled.VideoLibrary
+import com.nuvio.app.core.ui.DesktopMenuEntry
+import com.nuvio.app.core.ui.DesktopTopMenu
+import com.nuvio.app.core.ui.DesktopTopMenuLabels
+import com.nuvio.app.core.ui.DesktopTopMenuState
+import com.nuvio.app.features.profiles.ActiveProfileMiniAvatar
+import com.nuvio.app.features.profiles.AvatarRepository
+import com.nuvio.app.features.streamingplatform.StreamingPlatformCatalog
+import com.nuvio.app.features.streamingplatform.StreamingPlatformId
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
@@ -408,6 +428,7 @@ internal fun MainAppContent(
     val downloadsTitle = stringResource(Res.string.compose_settings_root_downloads_title)
     val calendarTitle = stringResource(Res.string.calendar_title)
     val addonsSettingsTitle = stringResource(Res.string.compose_settings_page_addons)
+    val mediaServersSettingsTitle = stringResource(Res.string.compose_settings_page_media_servers)
     val pluginsSettingsTitle = stringResource(Res.string.compose_settings_page_plugins)
     val accountSettingsTitle = stringResource(Res.string.compose_settings_page_account)
     val supportersSettingsTitle = stringResource(Res.string.compose_settings_page_supporters_contributors)
@@ -1472,6 +1493,16 @@ internal fun MainAppContent(
                     LocalNativeNavigationBarHidden provides (currentRoute?.hidesNavigationBar == true),
                     LocalVerticalBarPadding provides if (drawsUnderVerticalBar) verticalBarPadding else PaddingValues(),
                     LocalLibraryMembershipLookup provides libraryMembershipLookup,
+                    LocalOpenPlugins provides if (isDesktop && AppFeaturePolicy.pluginsEnabled) {
+                        { navController.navigate(PluginsSettingsRoute(pluginsSettingsTitle)) }
+                    } else {
+                        null
+                    },
+                    LocalConfigureSources provides if (isDesktop) {
+                        { navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) }
+                    } else {
+                        null
+                    },
                 ) {
                 val navigateBack = {
                     val routeAtRequest = navController.currentRoute
@@ -1602,6 +1633,18 @@ internal fun MainAppContent(
                         actions = { isTabletLayout ->
                             AppTabActions(
                                 onCatalogClick = onCatalogClick,
+                                onHeroPlay = { item ->
+                                    // A series starts on the episode its page picks, so it opens the page.
+                                    if (item.type == "movie") {
+                                        onPlay(
+                                            item.type, item.id, item.id, item.type, item.name,
+                                            item.logo, item.poster, item.banner,
+                                            null, null, null, null, item.description, null,
+                                        )
+                                    } else {
+                                        navController.openPreview(item)
+                                    }
+                                },
                                 onPosterClick = navController::openPreview,
                                 onPosterLongClick = { meta ->
                                     openPosterActions(PosterActionTarget(preview = meta))
@@ -1673,6 +1716,14 @@ internal fun MainAppContent(
                                 onMetaScreenSettingsClick = { navController.navigate(MetaScreenSettingsRoute(metaScreenSettingsTitle)) },
                                 onContinueWatchingSettingsClick = { navController.navigate(ContinueWatchingSettingsRoute(continueWatchingSettingsTitle)) },
                                 onAddonsSettingsClick = { navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) },
+                                onMediaServersSettingsClick = {
+                                    navController.navigate(
+                                        SettingsPageRoute(
+                                            pageName = "MediaServers",
+                                            title = mediaServersSettingsTitle,
+                                        ),
+                                    )
+                                },
                                 onPluginsSettingsClick = {
                                     if (AppFeaturePolicy.pluginsEnabled) {
                                         navController.navigate(PluginsSettingsRoute(pluginsSettingsTitle))
@@ -1996,6 +2047,107 @@ internal fun MainAppContent(
                         }
                     },
                 )
+
+                if (
+                    isDesktop && initialHomeReady && visiblePlayerEntries == 0 &&
+                    currentRoute !is PlayerRoute && currentRoute !is StreamRoute
+                ) {
+                    val onTabs = currentRoute is TabsRoute
+                    fun openTab(tab: AppScreenTab) {
+                        if (onTabs) {
+                            handleRootTabClick(tab)
+                        } else {
+                            while (navBackStack.size > 1) navController.popBackStack()
+                            activateTab(tab)
+                        }
+                    }
+                    fun openFromMenu(route: AppRoute) {
+                        while (navBackStack.size > 1) navController.popBackStack()
+                        navController.navigate(route)
+                    }
+                    val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
+                    val avatars by AvatarRepository.avatars.collectAsStateWithLifecycle()
+                    val selectedPlatform = (currentRoute as? StreamingPlatformRoute)
+                        ?.let { StreamingPlatformId.fromRouteSlug(it.platformSlug) }
+                    DesktopTopMenu(
+                        state = DesktopTopMenuState(
+                            homeSelected = onTabs && selectedTab == AppScreenTab.Home,
+                            searchSelected = onTabs && selectedTab == AppScreenTab.Search,
+                            selectedPlatform = selectedPlatform,
+                            profileSelected = (onTabs && selectedTab == AppScreenTab.Library) ||
+                                (onTabs && selectedTab == AppScreenTab.Settings) ||
+                                currentRoute is CalendarRoute || currentRoute is DownloadsRoute ||
+                                currentRoute is AddonsSettingsRoute,
+                        ),
+                        labels = DesktopTopMenuLabels(
+                            home = nativeTabHomeTitle,
+                            search = stringResource(Res.string.desktop_nav_search),
+                            hubs = stringResource(Res.string.desktop_nav_hubs),
+                            profile = profileState.activeProfile?.name?.takeIf { it.isNotBlank() }
+                                ?: nativeTabProfileTitle,
+                        ),
+                        platforms = StreamingPlatformCatalog,
+                        profileEntries = listOf(
+                            DesktopMenuEntry(
+                                label = stringResource(Res.string.compose_search_discover_title),
+                                icon = Icons.Default.Explore,
+                                onClick = { openTab(AppScreenTab.Search) },
+                            ),
+                            DesktopMenuEntry(
+                                label = nativeTabLibraryTitle,
+                                icon = Icons.Default.VideoLibrary,
+                                selected = onTabs && selectedTab == AppScreenTab.Library,
+                                onClick = { openTab(AppScreenTab.Library) },
+                            ),
+                            DesktopMenuEntry(
+                                label = nativeSwitchProfileTitle,
+                                icon = Icons.Default.SwitchAccount,
+                                onClick = onSwitchProfile,
+                            ),
+                            DesktopMenuEntry(
+                                label = calendarTitle,
+                                icon = Icons.Default.CalendarMonth,
+                                selected = currentRoute is CalendarRoute,
+                                onClick = { openFromMenu(CalendarRoute(calendarTitle)) },
+                            ),
+                            DesktopMenuEntry(
+                                label = downloadsTitle,
+                                icon = Icons.Default.Download,
+                                selected = currentRoute is DownloadsRoute,
+                                onClick = { openFromMenu(DownloadsRoute(downloadsTitle)) },
+                            ),
+                            DesktopMenuEntry(
+                                label = addonsSettingsTitle,
+                                icon = Icons.Default.Extension,
+                                selected = currentRoute is AddonsSettingsRoute,
+                                onClick = { openFromMenu(AddonsSettingsRoute(addonsSettingsTitle)) },
+                            ),
+                            DesktopMenuEntry(
+                                label = stringResource(Res.string.compose_nav_settings),
+                                icon = Icons.Default.Settings,
+                                selected = onTabs && selectedTab == AppScreenTab.Settings,
+                                onClick = { openTab(AppScreenTab.Settings) },
+                            ),
+                        ),
+                        onHome = { openTab(AppScreenTab.Home) },
+                        onSearch = { openTab(AppScreenTab.Search) },
+                        onPlatformSelected = { platform ->
+                            openFromMenu(StreamingPlatformRoute(platformSlug = platform.id.routeSlug))
+                        },
+                        // Pushed screens keep their own back button in this strip.
+                        showScrim = onTabs,
+                        modifier = Modifier.padding(
+                            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                        ),
+                    ) {
+                        ActiveProfileMiniAvatar(
+                            profile = profileState.activeProfile,
+                            avatars = avatars,
+                            selected = false,
+                            size = 28,
+                        )
+                    }
+                }
                 }
             }
             }

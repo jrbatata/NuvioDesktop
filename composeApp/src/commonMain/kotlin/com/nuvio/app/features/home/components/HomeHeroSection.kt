@@ -1,5 +1,28 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.core.ui.PosterCardStyleRepository
+import com.nuvio.app.core.ui.HeroBanner
+import com.nuvio.app.core.ui.HeroTextArea
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import com.nuvio.app.controller.ControllerFocusEngine
+import com.nuvio.app.controller.rememberIsControllerNavigationActive
+import com.nuvio.app.core.ui.DesktopTopMenuHeight
+import com.nuvio.app.features.library.LocalLibraryMembershipLookup
+import com.nuvio.app.features.streamingplatform.resolveStreamingPlatformWatchRegion
+import com.nuvio.app.features.tmdb.TmdbMetadataService
 import androidx.compose.animation.animateContentSize
 import com.nuvio.app.controller.ControllerFocusZone
 import com.nuvio.app.controller.controllerFocusable
@@ -117,7 +140,7 @@ private const val HERO_CONTENT_PARALLAX = 0.18f
 private const val HERO_SCROLL_PARALLAX = 0.3f
 private const val HERO_SWIPE_THRESHOLD_FRACTION = 0.16f
 private const val HERO_SWIPE_VELOCITY_THRESHOLD = 300f
-private const val HERO_AUTO_SCROLL_INTERVAL_MS = 8_000L
+private val HERO_AUTO_SCROLL_INTERVAL_MS = if (isDesktop) 10_000L else 8_000L
 private const val HERO_TRAILER_START_DELAY_MS = 800L
 private const val HERO_TRAILER_VISIBLE_SCROLL_FRACTION = 0.35f
 private const val MOBILE_HERO_VIEWPORT_RATIO = 0.82f
@@ -127,6 +150,11 @@ private const val ULTRAWIDE_HERO_VIEWPORT_HEIGHT_RATIO = 1f
 private const val DESKTOP_HERO_ULTRAWIDE_HORIZONTAL_PADDING_DP = 120f
 private const val DESKTOP_HERO_ULTRAWIDE_BOTTOM_PADDING_DP = 192f
 private const val DESKTOP_HERO_BOTTOM_FADE_HEIGHT_DP = 300f
+/** The banner's text ends here, as on TV; below it only the first row shows. */
+private const val DESKTOP_HERO_VIEWPORT_RATIO = 0.8f
+private val DesktopHeroTextWidth = 400.dp
+/** Logo, facts, synopsis, rank and buttons together. */
+private val DesktopHeroTextHeight = 300.dp
 
 internal data class HomeHeroLayout(
     val isTablet: Boolean,
@@ -157,6 +185,7 @@ internal fun HomeHeroSection(
     backdrop: HomeBackdropState? = null,
     ratingOrder: List<String> = emptyList(),
     onItemClick: ((MetaPreview) -> Unit)? = null,
+    desktopActions: DesktopHeroActions? = null,
 ) {
     if (items.isEmpty()) return
 
@@ -190,7 +219,7 @@ internal fun HomeHeroSection(
         }
 
         val nextPage = pagerState.currentPage + 1
-        pagerState.animateScrollToPage(nextPage)
+        pagerState.slideToPage(nextPage)
     }
 
     BoxWithConstraints(
@@ -243,15 +272,10 @@ internal fun HomeHeroSection(
                     heroHeightPx = heroHeightPx,
                     stretchPx = stretchPx,
                     includePagerNeighbors = pagerDragActive,
-                    contentHorizontalPadding = maxOf(
-                        sectionPadding ?: layout.contentHorizontalPadding,
-                        layout.contentHorizontalPadding,
-                    ),
+                    // The text starts where the rows below it start.
+                    contentHorizontalPadding = sectionPadding ?: layout.contentHorizontalPadding,
                     coroutineScope = coroutineScope,
-                    showImdbRating = showImdbRating,
-                    showMdbListRatings = showMdbListRatings,
-                    ratingOrder = ratingOrder,
-                    onItemClick = onItemClick,
+                    actions = desktopActions,
                     onTrailerActiveChange = { heroTrailerActive = it },
                 )
             } else {
@@ -285,9 +309,12 @@ private fun HeroBackgroundLayers(
     heroHeightPx: Float,
     stretchPx: () -> Float,
     includePagerNeighbors: Boolean,
-    desktopFrame: Boolean = false,
+    /** Set on desktop, where the banner is framed around the text. */
+    textArea: HeroTextArea? = null,
     backdrop: HomeBackdropState? = null,
 ) {
+    val desktopFrame = textArea != null
+    val parallax = heroParallax(HERO_BACKGROUND_PARALLAX)
     val layerPages = rememberHeroLayerPages(
         pagerState = pagerState,
         itemCount = items.size,
@@ -320,14 +347,7 @@ private fun HeroBackgroundLayers(
                     .height(layout.heroHeight)
                     .heroStretchZoom(stretchPx)
             }
-            AsyncImage(
-                model = if (desktopFrame) originalTmdbImageUrl(imageUrl) else imageUrl,
-                contentDescription = item.name.takeIf { desktopFrame },
-                desktopAnimation = NuvioDesktopAnimation.Always,
-                onSuccess = if (desktopFrame) { state -> image = state.result.image } else null,
-                onError = if (backdrop?.enabled == true && !imageUrl.isNullOrBlank()) {
-                    { backdrop.failed(imageUrl) }
-                } else null,
+            Box(
                 modifier = backgroundModifier
                     .graphicsLayer {
                         val pageOffset = heroPageOffset(pagerState, page)
@@ -339,7 +359,7 @@ private fun HeroBackgroundLayers(
                         }
 
                         alpha = heroPageVisibility(pageOffset)
-                        translationX = -pageOffset * heroWidthPx * HERO_BACKGROUND_PARALLAX
+                        translationX = -pageOffset * heroWidthPx * parallax
                         translationY = if (desktopFrame) {
                             heroDesktopBackgroundScrollTranslationY(scrollOffsetPx) * backgroundMotionStrength
                         } else {
@@ -349,17 +369,28 @@ private fun HeroBackgroundLayers(
                         scaleX = baseScale * scrollScale
                         scaleY = baseScale * scrollScale
                     },
-                alignment = when {
-                    desktopFrame -> BiasAlignment(
-                        horizontalBias = 0f,
-                        verticalBias = DesktopBackdropVerticalBias,
+            ) {
+                if (textArea != null) {
+                    HeroBanner(
+                        url = imageUrl,
+                        textArea = textArea,
+                        contentDescription = item.name,
+                        onLoaded = { image = it },
+                        onError = { if (backdrop?.enabled == true && imageUrl != null) backdrop.failed(imageUrl) },
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    layout.isTablet -> Alignment.TopCenter
-                    else -> Alignment.Center
-                },
-                contentScale = ContentScale.Crop,
-                desktopImageScaling = NuvioDesktopImageScaling.Disabled,
-            )
+                } else {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = null,
+                        desktopAnimation = NuvioDesktopAnimation.Always,
+                        modifier = Modifier.fillMaxSize(),
+                        alignment = if (layout.isTablet) Alignment.TopCenter else Alignment.Center,
+                        contentScale = ContentScale.Crop,
+                        desktopImageScaling = NuvioDesktopImageScaling.Disabled,
+                    )
+                }
+            }
         }
     }
 }
@@ -510,6 +541,7 @@ private fun HeroContentLayers(
     ratingOrder: List<String>,
     includePagerNeighbors: Boolean,
 ) {
+    val parallax = heroParallax(HERO_CONTENT_PARALLAX)
     val layerPages = rememberHeroLayerPages(
         pagerState = pagerState,
         itemCount = items.size,
@@ -524,7 +556,7 @@ private fun HeroContentLayers(
                     val pageOffset = heroPageOffset(pagerState, page)
 
                     alpha = heroPageVisibility(pageOffset)
-                    translationX = -pageOffset * heroWidthPx * HERO_CONTENT_PARALLAX
+                    translationX = -pageOffset * heroWidthPx * parallax
                 },
             ) {
                 HeroContentBlock(
@@ -576,14 +608,12 @@ private fun heroLayerPages(
 private fun HeroDesktopContentLayers(
     items: List<MetaPreview>,
     pagerState: PagerState,
-    layout: HomeHeroLayout,
     heroWidthPx: Float,
-    showImdbRating: Boolean,
-    showMdbListRatings: Boolean,
-    ratingOrder: List<String>,
-    onItemClick: ((MetaPreview) -> Unit)?,
+    actions: DesktopHeroActions,
+    onNext: (() -> Unit)?,
     includePagerNeighbors: Boolean,
 ) {
+    val parallax = heroParallax(HERO_CONTENT_PARALLAX)
     val layerPages = rememberHeroLayerPages(
         pagerState = pagerState,
         itemCount = items.size,
@@ -599,16 +629,13 @@ private fun HeroDesktopContentLayers(
                         val pageOffset = heroPageOffset(pagerState, page)
 
                         alpha = heroPageVisibility(pageOffset)
-                        translationX = -pageOffset * heroWidthPx * HERO_CONTENT_PARALLAX
+                        translationX = -pageOffset * heroWidthPx * parallax
                     },
             ) {
                 DesktopHeroContentBlock(
                     item = items[page % items.size],
-                    layout = layout,
-                    showImdbRating = showImdbRating,
-                    showMdbListRatings = showMdbListRatings,
-                    ratingOrder = ratingOrder,
-                    onItemClick = onItemClick,
+                    actions = actions,
+                    onNext = onNext,
                 )
             }
         }
@@ -737,24 +764,21 @@ private fun DesktopHomeHeroFrame(
     includePagerNeighbors: Boolean,
     contentHorizontalPadding: Dp,
     coroutineScope: CoroutineScope,
-    showImdbRating: Boolean,
-    showMdbListRatings: Boolean,
-    ratingOrder: List<String>,
-    onItemClick: ((MetaPreview) -> Unit)?,
+    actions: DesktopHeroActions?,
     onTrailerActiveChange: (Boolean) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val space = NuvioTokens.Space
     val backgroundColor = { backdrop?.color?.value ?: colorScheme.background }
-    val cinematic = backdrop?.cinematic == true
     var heroTrailerMuted by rememberSaveable { mutableStateOf(true) }
     var heroTrailerPlaying by remember { mutableStateOf(false) }
-    val bottomFade = Modifier.heroGradient(backgroundColor) { color ->
-        Brush.verticalGradient(
-            colors = listOf(
-                color.copy(alpha = 0f),
-                color,
-            ),
+    val textArea = with(LocalDensity.current) {
+        val width = heroWidthPx.toDp()
+        val bottom = layout.heroHeight - layout.contentVerticalPadding
+        HeroTextArea(
+            end = (contentHorizontalPadding + DesktopHeroTextWidth) / width,
+            top = (bottom - DesktopHeroTextHeight) / layout.backdropHeight,
+            bottom = bottom / layout.backdropHeight,
         )
     }
 
@@ -771,18 +795,8 @@ private fun DesktopHomeHeroFrame(
             return heroScrollFade(heroScrollOffsetPx(listState, heroHeightPx), heroHeightPx)
         }
 
-        val artworkFade = if (cinematic) {
-            Modifier.featherArtwork(opacity = { 1f - scrollFade() })
-        } else {
-            Modifier
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(artworkFade)
-                .drawBehind { drawRect(backgroundColor()) }
-                .desktopHeroGradients(backgroundColor, layout.topFadeHeight),
-        ) {
+        // The page colors stay behind; the banner dissolves into them on its own.
+        Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - scrollFade() }) {
             HeroBackgroundLayers(
                 items = items,
                 pagerState = pagerState,
@@ -792,34 +806,28 @@ private fun DesktopHomeHeroFrame(
                 heroHeightPx = heroHeightPx,
                 stretchPx = stretchPx,
                 includePagerNeighbors = includePagerNeighbors,
-                desktopFrame = true,
+                textArea = textArea,
                 backdrop = backdrop,
             )
 
-            HomeHeroTrailerLayer(
-                items = items,
-                pagerState = pagerState,
-                listState = listState,
-                heroHeightPx = heroHeightPx,
-                muted = heroTrailerMuted,
-                onActiveChange = onTrailerActiveChange,
-                onPlayingChange = { heroTrailerPlaying = it },
-            )
-        }
-
-        if (!cinematic) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(layout.bottomFadeHeight)
-                    .align(Alignment.BottomCenter)
-                    .then(bottomFade),
-            )
-            if (layout.backdropHeight > layout.heroHeight) {
-                Box(
-                    modifier = Modifier.fillMaxSize().drawBehind {
-                        drawRect(backgroundColor(), alpha = scrollFade())
+                modifier = Modifier.fillMaxSize().then(
+                    // Video cannot be measured, so it brings a fixed shade and its own bottom fade.
+                    if (heroTrailerPlaying) {
+                        Modifier.featherArtwork().desktopHeroGradients(backgroundColor, layout.topFadeHeight)
+                    } else {
+                        Modifier
                     },
+                ),
+            ) {
+                HomeHeroTrailerLayer(
+                    items = items,
+                    pagerState = pagerState,
+                    listState = listState,
+                    heroHeightPx = heroHeightPx,
+                    muted = heroTrailerMuted,
+                    onActiveChange = onTrailerActiveChange,
+                    onPlayingChange = { heroTrailerPlaying = it },
                 )
             }
         }
@@ -844,17 +852,23 @@ private fun DesktopHomeHeroFrame(
                     .widthIn(max = layout.contentMaxWidth),
                 contentAlignment = Alignment.BottomStart,
             ) {
-                HeroDesktopContentLayers(
-                    items = items,
-                    pagerState = pagerState,
-                    layout = layout,
-                    heroWidthPx = heroWidthPx,
-                    showImdbRating = showImdbRating,
-                    showMdbListRatings = showMdbListRatings,
-                    ratingOrder = ratingOrder,
-                    onItemClick = onItemClick,
-                    includePagerNeighbors = includePagerNeighbors,
-                )
+                if (actions != null) {
+                    HeroDesktopContentLayers(
+                        items = items,
+                        pagerState = pagerState,
+                        heroWidthPx = heroWidthPx,
+                        actions = actions,
+                        onNext = if (items.size > 1) {
+                            {
+                                coroutineScope.launch { pagerState.slideToPage(pagerState.currentPage + 1) }
+                                Unit
+                            }
+                        } else {
+                            null
+                        },
+                        includePagerNeighbors = includePagerNeighbors,
+                    )
+                }
             }
 
             if (heroTrailerPlaying) {
@@ -865,7 +879,7 @@ private fun DesktopHomeHeroFrame(
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
                         .padding(
-                            top = space.s32,
+                            top = DesktopTopMenuHeight + space.s8,
                             end = contentHorizontalPadding +
                                 if (isFullscreenActionSupported) 48.dp + space.s12 else 0.dp,
                         ),
@@ -878,7 +892,7 @@ private fun DesktopHomeHeroFrame(
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
                         .padding(
-                            top = space.s32,
+                            top = DesktopTopMenuHeight + space.s8,
                             end = contentHorizontalPadding,
                         ),
                     buttonSize = 48.dp,
@@ -893,21 +907,15 @@ private fun DesktopHomeHeroFrame(
                 pagerState = pagerState,
                 coroutineScope = coroutineScope,
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = contentHorizontalPadding,
-                        bottom = space.s40,
-                    ),
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = space.s16)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
     }
 }
-
-private fun Modifier.heroGradient(color: () -> Color, gradient: (Color) -> Brush): Modifier =
-    drawWithCache {
-        val brush = gradient(color())
-        onDrawBehind { drawRect(brush) }
-    }
 
 @Composable
 private fun HeroPageIndicatorRow(
@@ -931,7 +939,7 @@ private fun HeroPageIndicatorRow(
                     .nuvioFocusBorder(CircleShape, borderWidth = 2.dp)
                     .clickable {
                         coroutineScope.launch {
-                            pagerState.animateScrollToPage(heroPageForItem(pagerState.currentPage, index, itemCount))
+                            pagerState.slideToPage(heroPageForItem(pagerState.currentPage, index, itemCount))
                         }
                     }
                     .clip(CircleShape)
@@ -958,6 +966,19 @@ private fun heroPageOffset(
     pagerState: PagerState,
     page: Int,
 ): Float = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+
+/** Without the sideways movement, only the fade between two titles is left. */
+@Composable
+private fun heroParallax(strength: Float): Float =
+    if (rememberPosterCardStyleUiState().reduceAnimations) 0f else strength
+
+private suspend fun PagerState.slideToPage(page: Int) {
+    if (PosterCardStyleRepository.uiState.value.reduceAnimations) {
+        animateScrollToPage(page, animationSpec = tween(200))
+    } else {
+        animateScrollToPage(page)
+    }
+}
 
 private fun heroPageVisibility(
     pagerState: PagerState,
@@ -1066,148 +1087,215 @@ private fun HeroContentBlock(
     }
 }
 
+/**
+ * What the featured slide does on desktop. Same facts and buttons as the TV slide, at arm's length:
+ * the type is a step larger and every control answers to the pointer as well as to the keyboard.
+ */
+internal class DesktopHeroActions(
+    val canPlay: (MetaPreview) -> Boolean,
+    val onPlay: (MetaPreview) -> Unit,
+    val onToggleLibrary: (MetaPreview) -> Unit,
+    val onDetails: (MetaPreview) -> Unit,
+    val rankText: @Composable (MetaPreview) -> String?,
+)
+
 @Composable
 private fun DesktopHeroContentBlock(
     item: MetaPreview,
-    layout: HomeHeroLayout,
-    showImdbRating: Boolean,
-    showMdbListRatings: Boolean,
-    ratingOrder: List<String>,
-    onItemClick: ((MetaPreview) -> Unit)?,
+    actions: DesktopHeroActions,
+    onNext: (() -> Unit)?,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    var logoLoadError by remember(item.type, item.id, item.logo) {
-        mutableStateOf(false)
-    }
+    var logoLoadError by remember(item.type, item.id, item.logo) { mutableStateOf(false) }
     val logoUrl = item.logo?.takeIf { it.isNotBlank() }
+    val isSeries = item.type.equals("series", true) || item.type.equals("tv", true)
+    val typeText = stringResource(if (isSeries) Res.string.hero_type_series else Res.string.hero_type_movie)
+    val facts = (listOf(typeText) + item.genres.take(2)).joinToString(" · ")
+    val providerLogo by produceState<String?>(null, item.type, item.id) {
+        value = TmdbMetadataService.primaryProviderLogo(
+            mediaType = item.type,
+            metaId = item.id,
+            watchRegion = resolveStreamingPlatformWatchRegion(),
+        )
+    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .nuvioFocusBorder(RoundedCornerShape(NuvioTokens.Radius.md))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = onItemClick != null,
-            ) {
-                onItemClick?.invoke(item)
-            },
-        horizontalAlignment = Alignment.Start,
-    ) {
-        if (logoUrl != null && !logoLoadError) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(desktopHeroLogoSlotHeight(layout)),
-                contentAlignment = Alignment.CenterStart,
-            ) {
+    Column(horizontalAlignment = Alignment.Start) {
+        Box(
+            modifier = Modifier.width(320.dp).height(132.dp),
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            if (logoUrl != null && !logoLoadError) {
                 AsyncImage(
                     model = logoUrl,
                     contentDescription = item.name,
-                    modifier = Modifier
-                        .fillMaxWidth(desktopHeroLogoWidthFraction(layout))
-                        .fillMaxHeight(),
-                    alignment = Alignment.CenterStart,
+                    modifier = Modifier.fillMaxSize(),
+                    alignment = Alignment.BottomStart,
                     contentScale = ContentScale.Fit,
                     clipToBounds = false,
                     onError = { logoLoadError = true },
                 )
+            } else {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-        } else {
-            Text(
-                text = item.name,
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = NuvioTokens.Type.displayMd,
-                    lineHeight = NuvioTokens.LineHeight.displayMd,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = NuvioTokens.LetterSpacing.none,
-                ),
-                color = colorScheme.onBackground,
-                textAlign = TextAlign.Start,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
-
-        Spacer(modifier = Modifier.height(NuvioTokens.Space.s12))
-        HomeHeroMetaRows(
-            item = item,
-            isTablet = true,
-            showImdbRating = showImdbRating,
-            showMdbListRatings = showMdbListRatings,
-            ratingOrder = ratingOrder,
-        )
-
-        item.description?.takeIf { it.isNotBlank() }?.let { description ->
-            Spacer(modifier = Modifier.height(NuvioTokens.Space.s16))
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            providerLogo?.let {
+                AsyncImage(
+                    model = it,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(24.dp).clip(CircleShape),
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = NuvioTokens.Type.bodyLg,
-                    lineHeight = NuvioTokens.LineHeight.bodyLg,
-                    letterSpacing = NuvioTokens.LetterSpacing.none,
-                ),
-                color = colorScheme.onSurface,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
+                text = facts,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = Color.White,
+                maxLines = 1,
             )
-        }
-
-        if (onItemClick != null) {
-            Spacer(modifier = Modifier.height(NuvioTokens.Space.s24))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
+            item.ageRating?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier
-                        .height(48.dp)
-                        .nuvioFocusBorder(RoundedCornerShape(40.dp))
-                        .controllerFocusable(
-                            id = "home_hero_view_details",
-                            zone = ControllerFocusZone.Content,
-                            groupKey = "home_hero",
-                            shape = RoundedCornerShape(40.dp),
-                            cornerRadius = 40.dp,
-                            selectLabel = stringResource(Res.string.home_view_details),
-                            onSelect = { onItemClick(item) },
-                        )
-                        .clickable { onItemClick(item) },
-                    color = colorScheme.onBackground,
-                    contentColor = colorScheme.background,
-                    shape = RoundedCornerShape(40.dp),
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.home_view_details),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                    }
-                }
+                        .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(3.dp))
+                        .padding(horizontal = 5.dp),
+                )
+            }
+        }
+        item.description?.takeIf { it.isNotBlank() }?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.66f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = DesktopHeroTextWidth),
+            )
+        }
+        actions.rankText(item)?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val canPlay = actions.canPlay(item)
+            val inLibrary = LocalLibraryMembershipLookup.current.contains(item.id, item.type)
+            HeroActionButton(
+                id = "home_hero_play",
+                icon = if (canPlay) Icons.Default.PlayArrow else Icons.Default.Settings,
+                label = stringResource(if (canPlay) Res.string.hero_watch else Res.string.action_configure),
+                showLabel = true,
+                idleColor = Color.White.copy(alpha = 0.22f),
+                onClick = { actions.onPlay(item) },
+            )
+            HeroActionButton(
+                id = "home_hero_library",
+                icon = if (inLibrary) Icons.Default.Check else Icons.Default.Add,
+                label = stringResource(
+                    if (inLibrary) Res.string.hero_remove_from_library else Res.string.hero_add_to_library,
+                ),
+                onClick = { actions.onToggleLibrary(item) },
+            )
+            HeroActionButton(
+                id = "home_hero_view_details",
+                icon = Icons.Outlined.Info,
+                label = stringResource(Res.string.hero_more_info),
+                onClick = { actions.onDetails(item) },
+            )
+            onNext?.let {
+                HeroActionButton(
+                    id = "home_hero_next",
+                    icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    label = stringResource(Res.string.hero_next_feature),
+                    idleColor = Color.Transparent,
+                    onClick = it,
+                )
             }
         }
     }
 }
 
-private fun desktopHeroLogoWidthFraction(layout: HomeHeroLayout): Float =
-    when {
-        layout.contentMaxWidth >= 640.dp -> 0.74f
-        layout.contentMaxWidth >= 520.dp -> 0.74f
-        else -> 0.8f
+/** A pill or a circle that turns white under the pointer or the keyboard. */
+@Composable
+internal fun HeroActionButton(
+    id: String,
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showLabel: Boolean = false,
+    idleColor: Color = Color.Black.copy(alpha = 0.45f),
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val navigating = rememberIsControllerNavigationActive()
+    val groupKey = "home_hero"
+    val focusedId by ControllerFocusEngine.focusedNodeId.collectAsState()
+    val selected = if (navigating) focusedId == id else hovered
+    val background by animateColorAsState(if (selected) Color.White else idleColor, tween(160))
+    val tint = if (selected) Color.Black else Color.White
+    Row(
+        modifier = modifier
+            .height(42.dp)
+            .then(if (showLabel) Modifier.widthIn(min = 164.dp) else Modifier.width(42.dp))
+            .controllerFocusable(
+                id = id,
+                zone = ControllerFocusZone.Content,
+                groupKey = groupKey,
+                shape = CircleShape,
+                cornerRadius = 21.dp,
+                selectLabel = label,
+                hideFocusRing = true,
+                onSelect = onClick,
+            )
+            .clip(CircleShape)
+            .background(background)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .then(if (showLabel) Modifier.padding(horizontal = 20.dp) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = if (showLabel) null else label,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
+        )
+        if (showLabel) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = tint,
+                maxLines = 1,
+            )
+        }
     }
-
-private fun desktopHeroLogoSlotHeight(layout: HomeHeroLayout): Dp =
-    when {
-        layout.contentMaxWidth >= 640.dp -> 120.dp
-        layout.contentMaxWidth >= 520.dp -> 112.dp
-        else -> 104.dp
-    }
+}
 
 internal fun homeHeroLayout(
     maxWidthDp: Float,
@@ -1315,8 +1403,9 @@ private fun desktopHeroHeight(
     maxWidthDp: Float,
     viewportHeightDp: Float?,
 ): Dp {
-    val baselineHeight = (maxWidthDp * 0.56f).dp.coerceIn(460.dp, 640.dp)
-    val viewportHeight = viewportHeightDp ?: return baselineHeight
+    val widthHeight = (maxWidthDp * 0.56f).dp.coerceIn(460.dp, 640.dp)
+    val viewportHeight = viewportHeightDp ?: return widthHeight
+    val baselineHeight = (viewportHeight * DESKTOP_HERO_VIEWPORT_RATIO).dp.coerceAtLeast(460.dp)
     val ultrawideProgress = ultrawideViewportProgress(
         widthDp = maxWidthDp,
         heightDp = viewportHeight,
@@ -1404,7 +1493,7 @@ private fun Modifier.homeHeroPagerGesture(
                             settleAnimationStarted = true
                             coroutineScope.launch {
                                 try {
-                                    pagerState.animateScrollToPage(targetPage)
+                                    pagerState.slideToPage(targetPage)
                                 } finally {
                                     onDragActiveChange(false)
                                 }

@@ -116,3 +116,5 @@ fun String.isValidAvatarUrl(): Boolean {
 fun profileAvatarImageUrl(profile: NuvioProfile, avatar: AvatarCatalogItem?): String? =
     normalizedAvatarUrl(profile.avatarUrl)
         ?: avatar?.let(::avatarImageUrl)
+        // A profile always shows one of the pictures; the blue one stands in until another is picked.
+        ?: BundledAvatars.first { it.id == DefaultAvatarId }.localImageUrl

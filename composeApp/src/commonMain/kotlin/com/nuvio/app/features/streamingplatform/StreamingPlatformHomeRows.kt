@@ -86,7 +86,7 @@ private suspend fun filterContinueWatchingForPlatform(
                         watchRegion = watchRegion,
                     )
                 }
-                if (platform.tmdbWatchProviderId in providers) item else null
+                if (platform.watchProviderIds.any { it in providers }) item else null
             }
         }.awaitAll().filterNotNull()
     }
@@ -98,7 +98,7 @@ private suspend fun fetchPlatformHighlights(
     watchRegion: String,
 ): List<MetaPreview> {
     val tv = TmdbMetadataService.fetchWatchProviderRailPage(
-        watchProviderId = platform.tmdbWatchProviderId,
+        watchProviderIds = platform.watchProviderIds,
         watchRegion = watchRegion,
         mediaType = TmdbEntityMediaType.TV,
         railType = TmdbEntityRailType.POPULAR,
@@ -107,7 +107,7 @@ private suspend fun fetchPlatformHighlights(
     ).items
     if (tv.size >= HOME_PLATFORM_HIGHLIGHT_COUNT) return tv.take(HOME_PLATFORM_HIGHLIGHT_COUNT)
     val movies = TmdbMetadataService.fetchWatchProviderRailPage(
-        watchProviderId = platform.tmdbWatchProviderId,
+        watchProviderIds = platform.watchProviderIds,
         watchRegion = watchRegion,
         mediaType = TmdbEntityMediaType.MOVIE,
         railType = TmdbEntityRailType.POPULAR,

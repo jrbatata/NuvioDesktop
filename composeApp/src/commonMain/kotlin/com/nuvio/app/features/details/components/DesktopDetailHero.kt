@@ -1,5 +1,27 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.semantics.Role
+import com.nuvio.app.core.ui.DesktopTopMenuHeight
+import com.nuvio.app.core.ui.nuvioFocusBorder
+import com.nuvio.app.core.ui.secondaryClick
+import nuvio.composeapp.generated.resources.action_configure
+import nuvio.composeapp.generated.resources.hero_creator
+import nuvio.composeapp.generated.resources.hero_director
+import nuvio.composeapp.generated.resources.hero_writer
 import com.nuvio.app.core.ui.NuvioDesktopAnimation
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -22,7 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,9 +51,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,17 +90,11 @@ import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.DesktopBackdropVerticalBias
 import com.nuvio.app.core.ui.CinematicBackground
 import com.nuvio.app.core.ui.HeroArtwork
-import com.nuvio.app.core.ui.desktopHeroGradients
 import com.nuvio.app.core.ui.dominantBackdropBlendColor
-import com.nuvio.app.core.ui.featherArtwork
-import com.nuvio.app.core.ui.heroBackgroundScrollScale
-import com.nuvio.app.core.ui.heroDesktopBackgroundScrollTranslationY
 import com.nuvio.app.core.ui.heroScrollFade
 import com.nuvio.app.core.ui.heroScrollOffsetPx
-import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.core.ui.prepareHeroArtwork
-import com.nuvio.app.core.ui.ultrawideViewportProgress
 import com.nuvio.app.core.ui.StandardDesktopViewportAspectRatio
 import com.nuvio.app.core.ui.FullscreenActionButton
 import com.nuvio.app.core.ui.desktopPageHorizontalPaddingForWidth
@@ -107,6 +119,11 @@ import nuvio.composeapp.generated.resources.source_imdb
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+
+private const val DETAIL_BACKDROP_FRACTION = 0.74f
+
+/** Text keeps to the left third so it never runs over the artwork. */
+private const val DETAIL_TEXT_WIDTH = 0.34f
 
 @Composable
 fun DesktopDetailBackdrop(
@@ -136,10 +153,12 @@ fun DesktopDetailBackdrop(
         var artwork by remember(imageUrl) { mutableStateOf<HeroArtwork?>(null) }
         LaunchedEffect(image) {
             val source = image ?: return@LaunchedEffect
-            artwork = prepareHeroArtwork(source, cinematic = true)
+            artwork = prepareHeroArtwork(source, cinematic = true, background = colorScheme.background)
             onCinematicColor(artwork?.dominant)
         }
-        CinematicBackground(listState, artwork?.blurred)
+        Crossfade(artwork?.blurred, animationSpec = tween(700), label = "detail_ambient_colors") {
+            CinematicBackground(it)
+        }
         dominantBackdropBlendColor(artwork?.dominant ?: colorScheme.background, colorScheme.background)
     } else {
         heroGradientColor ?: colorScheme.background
@@ -157,23 +176,69 @@ fun DesktopDetailBackdrop(
     )
     val heroHeight = with(LocalDensity.current) { heroHeightPx.toDp() }
     fun offsetPx() = heroScrollOffsetPx(listState, heroHeightPx.toFloat()).coerceAtMost(heroHeightPx.toFloat())
-    val frame = if (cinematic) {
-        modifier
-            .fillMaxSize()
-            .wrapContentHeight(align = Alignment.Top, unbounded = true)
-            .graphicsLayer { translationY = -offsetPx() }
-            .heroStretchHeight(maxOf(viewportHeight, heroHeight), stretchPx)
-            .featherArtwork(opacity = {
-                if (viewportHeight > heroHeight) 1f - heroScrollFade(offsetPx(), heroHeightPx.toFloat()) else 1f
-            })
-            .background(sideGradientColor)
-            .desktopHeroGradients(color = { sideGradientColor }, intensity = gradientIntensity)
-    } else {
-        modifier.heroStretchZoom(stretchPx).fillMaxSize().background(sideGradientColor)
+    if (cinematic) {
+        // The whole banner, smaller and pushed to the end, dissolving toward the text and the lists.
+        Box(
+            modifier = modifier.fillMaxSize().graphicsLayer {
+                translationY = -offsetPx()
+                alpha = 1f - heroScrollFade(offsetPx(), heroHeightPx.toFloat())
+            },
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .fillMaxWidth(DETAIL_BACKDROP_FRACTION)
+                    .aspectRatio(16f / 9f)
+                    .heroStretchZoom(stretchPx)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.horizontalGradient(0f to Color.Transparent, 0.4f to Color.Black),
+                            blendMode = BlendMode.DstIn,
+                        )
+                        drawRect(
+                            brush = Brush.verticalGradient(0.6f to Color.Black, 1f to Color.Transparent),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            ) {
+                if (imageUrl != null) {
+                    AsyncImage(
+                        model = originalTmdbImageUrl(imageUrl),
+                        contentDescription = meta.name,
+                        desktopAnimation = NuvioDesktopAnimation.Always,
+                        modifier = Modifier.fillMaxSize(),
+                        alignment = Alignment.TopEnd,
+                        contentScale = ContentScale.Crop,
+                        desktopImageScaling = NuvioDesktopImageScaling.Disabled,
+                        onSuccess = { state ->
+                            image = state.result.image
+                            onBackdropLoaded(state.painter)
+                        },
+                    )
+                }
+                if (heroTrailerSourceUrl != null) {
+                    HeroTrailerPlayerSurface(
+                        sourceUrl = heroTrailerSourceUrl,
+                        sourceAudioUrl = heroTrailerSourceAudioUrl,
+                        playWhenReady = heroTrailerPlayWhenReady,
+                        muted = heroTrailerMuted,
+                        fillFrame = true,
+                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = trailerAlpha },
+                        onReady = onHeroTrailerReady,
+                        onEnded = onHeroTrailerEnded,
+                        onError = onHeroTrailerError,
+                    )
+                }
+            }
+        }
+        return
     }
+    val frame = modifier.heroStretchZoom(stretchPx).fillMaxSize().background(sideGradientColor)
     BoxWithConstraints(modifier = frame) {
         val aspectRatio = maxWidth.value / viewportHeight.value
-        val useWideArtworkFrame = !cinematic && aspectRatio > StandardDesktopViewportAspectRatio
+        val useWideArtworkFrame = aspectRatio > StandardDesktopViewportAspectRatio
         val cropSideBackdrop = aspectRatio > WideDesktopViewportAspectRatio
         val backdropWidth = if (useWideArtworkFrame) {
             expandingWideArtworkWidthDp(maxWidth.value, viewportHeight.value).dp
@@ -184,26 +249,12 @@ fun DesktopDetailBackdrop(
             .align(Alignment.CenterEnd)
             .width(backdropWidth)
             .fillMaxHeight()
-        val artworkModifier = if (cinematic) {
-            val motion = 1f - ultrawideViewportProgress(maxWidth.value, viewportHeight.value)
-            backdropModifier
-                .heroStretchZoom { stretchPx() * motion }
-                .graphicsLayer {
-                    val offset = offsetPx()
-                    translationY = heroDesktopBackgroundScrollTranslationY(offset) * motion
-                    val scale = 1f + (heroBackgroundScrollScale(offset) - 1f) * motion
-                    scaleX = scale
-                    scaleY = scale
-                }
-        } else {
-            backdropModifier
-        }
         if (imageUrl != null) {
             AsyncImage(
                 model = originalTmdbImageUrl(imageUrl),
                 contentDescription = meta.name,
                 desktopAnimation = NuvioDesktopAnimation.Always,
-                modifier = artworkModifier,
+                modifier = backdropModifier,
                 alignment = BiasAlignment(0f, DesktopBackdropVerticalBias),
                 contentScale = if (useWideArtworkFrame && !cropSideBackdrop) ContentScale.Fit else ContentScale.Crop,
                 desktopImageScaling = NuvioDesktopImageScaling.Disabled,
@@ -230,7 +281,6 @@ fun DesktopDetailBackdrop(
             )
         }
 
-        if (cinematic) return@BoxWithConstraints
         val bottomSpreadStrength = ((21f / 9f - aspectRatio) / (5f / 9f)).coerceIn(0f, 1f)
         Box(
             modifier = backdropModifier
@@ -311,14 +361,15 @@ fun DesktopDetailHero(
         val actionHorizontalInset = fullscreenActionHorizontalInsetForWidth(maxWidth.value)
         val pageHorizontalPadding = desktopPageHorizontalPaddingForWidth(maxWidth.value)
 
+        val textWidth = (maxWidth * DETAIL_TEXT_WIDTH).coerceIn(360.dp, 620.dp)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .widthIn(max = 760.dp)
+                .fillMaxWidth()
                 .padding(
                     start = pageHorizontalPadding,
                     end = space.s32,
-                    bottom = space.s40,
+                    bottom = space.s32,
                 ),
         ) {
             if (logoUrl != null && !logoLoadError) {
@@ -326,7 +377,7 @@ fun DesktopDetailHero(
                     model = logoUrl,
                     contentDescription = stringResource(Res.string.detail_logo_content_description, meta.name),
                     modifier = Modifier
-                        .widthIn(max = 560.dp)
+                        .widthIn(max = textWidth)
                         .height(120.dp),
                     alignment = Alignment.CenterStart,
                     contentScale = ContentScale.Fit,
@@ -335,104 +386,118 @@ fun DesktopDetailHero(
             } else {
                 Text(
                     text = meta.name,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = NuvioTokens.Type.displayMd,
-                        lineHeight = NuvioTokens.LineHeight.displayMd,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = NuvioTokens.LetterSpacing.none,
-                    ),
+                    style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
                     color = colorScheme.onBackground,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = textWidth * 1.4f),
                 )
             }
             Spacer(modifier = Modifier.height(space.s20))
-            DesktopHeroMetaRow(meta = meta, showOverallRatings = showOverallRatings && !isMdbListActive)
-            if (isMdbListActive && meta.externalRatings.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(space.s12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // With nothing able to play the title, the button leads to the setup instead.
+                val configureSources = LocalConfigureSources.current.takeIf { !isPrimaryPlayEnabled }
+                DetailPlayPill(
+                    label = when {
+                        isPrimaryPlayEnabled -> playButtonLabel
+                        configureSources != null -> stringResource(Res.string.action_configure)
+                        else -> stringResource(Res.string.playback_unavailable)
+                    },
+                    configures = configureSources != null,
+                    enabled = isPrimaryPlayEnabled || configureSources != null,
+                    onClick = configureSources ?: onPlayClick,
+                    onLongClick = onPlayLongClick.takeIf { isPrimaryPlayEnabled },
+                )
+                DetailIconAction(
+                    label = stringResource(
+                        if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library,
+                    ),
+                    icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.Add,
+                    active = false,
+                    progress = 1f,
+                    size = DetailHeroButtonSize,
+                    onClick = onSaveClick,
+                    onLongClick = onSaveLongClick,
+                )
+                DetailIconAction(
+                    label = stringResource(
+                        if (isWatched) Res.string.hero_mark_unwatched else Res.string.hero_mark_watched,
+                    ),
+                    icon = if (isWatched) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    active = isWatched,
+                    progress = 1f,
+                    size = DetailHeroButtonSize,
+                    onClick = onWatchedClick,
+                )
+                onShuffleClick?.let {
+                    DetailIconAction(
+                        label = stringResource(
+                            if (shuffleEnabled) Res.string.shuffle_stop else Res.string.random_episode_title,
+                        ),
+                        icon = if (shuffleEnabled) Icons.Default.Stop else Icons.Default.Shuffle,
+                        active = shuffleEnabled,
+                        progress = 1f,
+                        size = DetailHeroButtonSize,
+                        onClick = it,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(space.s16))
+            val isSeries = meta.type.equals("series", true) || meta.type.equals("tv", true)
+            val directors = meta.director.joinToString(", ")
+            val writers = meta.writer.joinToString(", ")
+            val credit = when {
+                directors.isNotBlank() -> stringResource(
+                    if (isSeries) Res.string.hero_creator else Res.string.hero_director,
+                    directors,
+                )
+                writers.isNotBlank() -> stringResource(Res.string.hero_writer, writers)
+                else -> null
+            }
+            credit?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = textWidth),
+                )
                 Spacer(modifier = Modifier.height(space.s12))
+            }
+            if (isMdbListActive && meta.externalRatings.isNotEmpty()) {
                 DetailRatingsRow(
                     ratings = meta.externalRatings,
                     ratingOrder = ratingOrder,
                     modifier = Modifier.widthIn(max = 520.dp),
                 )
-            }
-            if (meta.genres.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(space.s12))
-                Text(
-                    text = meta.genres.take(4).joinToString(" \u2022 "),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = NuvioTokens.Type.bodyMd,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = NuvioTokens.LetterSpacing.none,
-                    ),
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             meta.description?.takeIf { it.isNotBlank() }?.let { synopsis ->
-                Spacer(modifier = Modifier.height(space.s16))
                 ExpandableDescription(
                     text = synopsis,
                     collapsedMaxLines = 4,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = NuvioTokens.Type.bodyLg,
-                        lineHeight = NuvioTokens.LineHeight.bodyLg,
-                        letterSpacing = NuvioTokens.LetterSpacing.none,
-                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                     color = colorScheme.onSurface,
+                    modifier = Modifier.widthIn(max = textWidth),
                 )
+                Spacer(modifier = Modifier.height(space.s12))
             }
-            Spacer(modifier = Modifier.height(space.s28))
-            val shuffleAction = onShuffleClick?.let { onClick ->
-                DetailSecondaryAction(
-                    label = stringResource(if (shuffleEnabled) Res.string.shuffle_stop else Res.string.random_episode_title),
-                    icon = Icons.Default.Shuffle,
-                    isActive = shuffleEnabled,
-                    onClick = onClick,
+            if (meta.genres.isNotEmpty()) {
+                Text(
+                    text = meta.genres.take(6).joinToString(" \u2022 "),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = textWidth),
                 )
+                Spacer(modifier = Modifier.height(space.s8))
             }
-            DetailActionButtons(
-                modifier = Modifier.widthIn(max = 520.dp),
-                playLabel = if (isPrimaryPlayEnabled) playButtonLabel else stringResource(Res.string.playback_unavailable),
-                playEnabled = isPrimaryPlayEnabled,
-                pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
-                secondaryActions = buildList {
-                    if (!shuffleEnabled) shuffleAction?.let(::add)
-                    add(DetailSecondaryAction(
-                        label = if (isWatched) {
-                            stringResource(Res.string.hero_mark_unwatched)
-                        } else {
-                            stringResource(Res.string.hero_mark_watched)
-                        },
-                        icon = if (isWatched) {
-                            Icons.Default.CheckCircle
-                        } else {
-                            Icons.Default.CheckCircleOutline
-                        },
-                        isActive = isWatched,
-                        onClick = onWatchedClick,
-                    ))
-                    add(DetailSecondaryAction(
-                        label = if (isSaved) {
-                            stringResource(Res.string.hero_remove_from_library)
-                        } else {
-                            stringResource(Res.string.hero_add_to_library)
-                        },
-                        icon = if (isSaved) {
-                            Icons.Default.Check
-                        } else {
-                            Icons.Default.Add
-                        },
-                        isActive = isSaved,
-                        onClick = onSaveClick,
-                        onLongClick = onSaveLongClick,
-                    ))
-                },
-                isTablet = true,
-                onPlayClick = onPlayClick,
-                onPlayLongClick = onPlayLongClick,
-            )
+            DesktopHeroMetaRow(meta = meta, showOverallRatings = showOverallRatings && !isMdbListActive)
         }
 
         if (heroTrailerSourceUrl != null) {
@@ -443,7 +508,7 @@ fun DesktopDetailHero(
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(
-                        top = space.s32,
+                        top = DesktopTopMenuHeight + space.s8,
                         end = actionHorizontalInset + if (isFullscreenActionSupported) 60.dp else 0.dp,
                     )
                     .size(48.dp)
@@ -475,13 +540,53 @@ fun DesktopDetailHero(
                     .align(Alignment.TopEnd)
                     .offset { IntOffset(0, -stretchPx().coerceAtLeast(0f).roundToInt()) }
                     .statusBarsPadding()
-                    .padding(top = space.s32, end = actionHorizontalInset),
+                    .padding(top = DesktopTopMenuHeight + space.s8, end = actionHorizontalInset),
                 buttonSize = 48.dp,
                 iconSize = 24.dp,
                 containerColor = colorScheme.surfaceVariant.copy(alpha = 0.82f),
                 contentColor = colorScheme.onSurface,
             )
         }
+    }
+}
+
+private val DetailHeroButtonSize = 48.dp
+
+/** White whether focused or not, and as tall as the round buttons beside it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DetailPlayPill(
+    label: String,
+    configures: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .height(DetailHeroButtonSize)
+            .nuvioFocusBorder(CircleShape)
+            .clip(CircleShape)
+            .background(if (enabled) Color.White else Color.White.copy(alpha = 0.22f))
+            .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick, role = Role.Button)
+            .secondaryClick(onLongClick)
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tint = if (enabled) Color.Black else Color.White.copy(alpha = 0.6f)
+        Icon(
+            imageVector = if (configures) Icons.Default.Settings else Icons.Default.PlayArrow,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(if (configures) 20.dp else 24.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = tint,
+            maxLines = 1,
+        )
     }
 }
 

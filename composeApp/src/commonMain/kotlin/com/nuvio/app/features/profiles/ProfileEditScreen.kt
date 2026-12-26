@@ -75,7 +75,8 @@ fun ProfileEditScreen(
     }
     val fallbackColorHex = currentProfile?.avatarColorHex ?: PROFILE_COLORS.first()
 
-    var name by rememberSaveable { mutableStateOf(currentProfile?.name ?: "") }
+    val defaultNewProfileName = stringResource(Res.string.profile_label_number, 1)
+    var name by rememberSaveable { mutableStateOf(currentProfile?.name ?: defaultNewProfileName) }
     var selectedAvatarId by rememberSaveable { mutableStateOf(currentProfile?.avatarId) }
     var avatarUrl by rememberSaveable { mutableStateOf(currentProfile?.avatarUrl.orEmpty()) }
     var selectedBackgroundId by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundId) }
@@ -457,19 +458,12 @@ private fun ProfileIdentityCard(
                             modifier = Modifier.size(88.dp).clip(CircleShape),
                             contentScale = ContentScale.Crop,
                         )
-                    } else if (name.isNotBlank()) {
-                        Text(
-                            text = name.take(1).uppercase(),
-                            style = MaterialTheme.typography.displayLarge,
-                            color = accentColor,
-                            fontWeight = FontWeight.Bold,
-                        )
                     } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(40.dp),
+                        AsyncImage(
+                            model = avatarImageUrl(BundledAvatars.first { it.id == DefaultAvatarId }),
+                            contentDescription = name,
+                            modifier = Modifier.size(88.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop,
                         )
                     }
                 }

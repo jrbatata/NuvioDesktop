@@ -191,6 +191,7 @@ internal data class AppTabActions(
     val onMetaScreenSettingsClick: () -> Unit = {},
     val onContinueWatchingSettingsClick: () -> Unit = {},
     val onAddonsSettingsClick: () -> Unit = {},
+    val onMediaServersSettingsClick: () -> Unit = {},
     val onPluginsSettingsClick: () -> Unit = {},
     val onAccountSettingsClick: () -> Unit = {},
     val onSupportersContributorsSettingsClick: () -> Unit = {},
@@ -203,6 +204,7 @@ internal data class AppTabActions(
     val onStreamingPlatformSelected: ((StreamingPlatformDefinition) -> Unit)? = null,
     val onRequestedSettingsPageConsumed: () -> Unit = {},
     val onInitialHomeContentRendered: () -> Unit = {},
+    val onHeroPlay: ((MetaPreview) -> Unit)? = null,
 )
 
 @Composable
@@ -266,6 +268,9 @@ internal fun AppTabHost(
                             continueWatchingDisintegrationRequest = state.continueWatchingDisintegrationRequest,
                             onFolderClick = actions.onFolderClick,
                             onStreamingPlatformSelected = actions.onStreamingPlatformSelected,
+                            onConnectServer = actions.onMediaServersSettingsClick,
+                            onHeroPlay = actions.onHeroPlay,
+                            onConfigureSources = actions.onAddonsSettingsClick,
                             onInitialContentRendered = actions.onInitialHomeContentRendered,
                         )
                     }
@@ -281,6 +286,7 @@ internal fun AppTabHost(
                     onPosterLongClick = actions.onPosterLongClick,
                     searchFocusRequestCount = state.searchFocusRequestCount,
                     scrollToTopRequests = requests.searchScrollToTopRequests,
+                    onConnectServer = actions.onMediaServersSettingsClick,
                 )
             }
 
@@ -1018,19 +1024,15 @@ private fun DesktopSidebarPlatformItem(
                 .padding(start = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            Box(
                 modifier = Modifier.size(DesktopSidebarIconSlotSize),
-                color = platform.brandColor,
-                shape = RoundedCornerShape(12.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        text = platform.shortLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
-                }
+                com.nuvio.app.features.streamingplatform.StreamingPlatformLogo(
+                    platform = platform,
+                    height = 18.dp,
+                    maxWidth = 36.dp,
+                )
             }
             AnimatedVisibility(
                 visible = expanded,

@@ -51,12 +51,14 @@ internal fun ShelfRow(
     showScrollbar: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
+    val growth = LocalShelfGrowth.current
     val row: @Composable () -> Unit = {
         LazyRow(
             state = state,
-            modifier = modifier.nuvioDesktopDragScroll(state),
+            modifier = modifier.then(growth?.rowModifier() ?: Modifier).nuvioDesktopDragScroll(state),
             contentPadding = contentPadding,
             horizontalArrangement = horizontalArrangement,
+            verticalAlignment = if (growth != null) Alignment.CenterVertically else Alignment.Top,
             content = content,
         )
     }

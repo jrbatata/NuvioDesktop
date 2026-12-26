@@ -1,5 +1,15 @@
 package com.nuvio.app.features.home
 
+import com.nuvio.app.features.home.components.DesktopHeroActions
+import com.nuvio.app.features.home.components.HomeTopTen
+import com.nuvio.app.features.home.components.HomeTopTenSection
+import com.nuvio.app.features.home.components.rankText
+import com.nuvio.app.features.home.components.rememberHomeTopTen
+import com.nuvio.app.features.library.PendingTrackingMembershipRemoval
+import com.nuvio.app.features.library.TrackingMembershipRemovalConfirmationHost
+import com.nuvio.app.features.library.toLibraryItem
+import com.nuvio.app.features.library.toggleLibraryWithFeedback
+import com.nuvio.app.features.streams.rememberPlaybackAvailability
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,6 +72,7 @@ import com.nuvio.app.features.details.seriesPrimaryAction
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeContinueWatchingSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.features.home.components.HomeSourceOnboarding
 import com.nuvio.app.features.home.components.HomeBackdrop
 import com.nuvio.app.features.home.components.rememberHomeBackdrop
 import com.nuvio.app.features.home.components.HomeHeroReservedSpace
@@ -156,8 +168,12 @@ fun HomeScreen(
     continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
     onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
     onStreamingPlatformSelected: ((com.nuvio.app.features.streamingplatform.StreamingPlatformDefinition) -> Unit)? = null,
+    onConnectServer: () -> Unit = {},
+    onHeroPlay: ((MetaPreview) -> Unit)? = null,
+    onConfigureSources: () -> Unit = {},
     onInitialContentRendered: (() -> Unit)? = null,
 ) {
+    val topTen = rememberHomeTopTen()
     LaunchedEffect(Unit) {
         withContext(Dispatchers.Default) {
             AddonRepository.initialize()
@@ -1230,6 +1246,16 @@ fun HomeScreen(
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
                                 ratingOrder = homeHeroState.ratingOrder,
                                 onItemClick = onPosterClick,
+                                desktopActions = if (isDesktop) {
+                                    rememberDesktopHeroActions(
+                                        topTen = topTen,
+                                        onPlay = onHeroPlay,
+                                        onDetails = onPosterClick,
+                                        onConfigureSources = onConfigureSources,
+                                    )
+                                } else {
+                                    null
+                                },
                             )
 
                             else -> HomeHeroReservedSpace(
@@ -1313,12 +1339,11 @@ fun HomeScreen(
                             }
 
                             else -> {
-                                HomeEmptyStateCard(
+                                HomeSourceOnboarding(
                                     modifier = Modifier.padding(
                                         horizontal = if (isDesktop) homeSectionPadding else 16.dp,
                                     ),
-                                    title = stringResource(Res.string.home_empty_no_sources_title),
-                                    message = stringResource(Res.string.home_empty_no_sources_message),
+                                    onConnectServer = onConnectServer,
                                 )
                             }
                         }
@@ -1383,6 +1408,22 @@ fun HomeScreen(
                         onItemLongPress = onContinueWatchingLongPress,
                         disintegrationRequest = continueWatchingDisintegrationRequest,
                     )
+
+                    listOf(topTen.movies to false, topTen.series to true).forEach { (items, series) ->
+                        if (items.isEmpty()) return@forEach
+                        item(key = "home_top10:$series", contentType = "top10") {
+                            HomeTopTenSection(
+                                items = items,
+                                series = series,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                sectionPadding = homeSectionPadding,
+                                watchedKeys = watchedUiState.watchedKeys,
+                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                onPosterClick = onPosterClick,
+                                onPosterLongClick = onPosterLongClick,
+                            )
+                        }
+                    }
 
                     streamingPlatformHomeRows.forEach { platformRow ->
                         item(key = "platform_home:${platformRow.titleKey}", contentType = "platform_home") {
@@ -1514,6 +1555,38 @@ private fun LazyListScope.homeContinueWatchingSections(
             )
         }
     }
+}
+
+@Composable
+private fun rememberDesktopHeroActions(
+    topTen: HomeTopTen,
+    onPlay: ((MetaPreview) -> Unit)?,
+    onDetails: ((MetaPreview) -> Unit)?,
+    onConfigureSources: () -> Unit,
+): DesktopHeroActions {
+    val scope = rememberCoroutineScope()
+    val availability = rememberPlaybackAvailability()
+    val canPlay: (MetaPreview) -> Boolean = { availability.canPlay(it.type, it.id, it.id, null, null) }
+    val updateFailed = stringResource(Res.string.tracking_lists_update_failed)
+    var pendingRemoval by remember { mutableStateOf<PendingTrackingMembershipRemoval?>(null) }
+    pendingRemoval?.let { pending ->
+        TrackingMembershipRemovalConfirmationHost(pending = pending, onPendingChange = { pendingRemoval = it })
+    }
+    return DesktopHeroActions(
+        canPlay = canPlay,
+        onPlay = { item -> if (canPlay(item)) onPlay?.invoke(item) else onConfigureSources() },
+        onToggleLibrary = { item ->
+            scope.launch {
+                toggleLibraryWithFeedback(
+                    item = item.toLibraryItem(savedAtEpochMs = 0L),
+                    failureMessage = updateFailed,
+                    onRemovalConfirmation = { pendingRemoval = it },
+                )
+            }
+        },
+        onDetails = { item -> onDetails?.invoke(item) },
+        rankText = { item -> topTen.rankText(item) },
+    )
 }
 
 private const val HOME_CATALOG_PREVIEW_LIMIT = 18

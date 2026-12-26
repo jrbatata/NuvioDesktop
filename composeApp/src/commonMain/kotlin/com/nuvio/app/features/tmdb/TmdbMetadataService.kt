@@ -13,8 +13,10 @@ import com.nuvio.app.features.details.MoreLikeThisSource
 import com.nuvio.app.features.details.PersonDetail
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.PosterShape
+import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -548,8 +550,63 @@ object TmdbMetadataService {
         ids
     }
 
+    /** Today's ten most watched titles that are already out, in ranking order. */
+    suspend fun trendingTop10(mediaType: TmdbEntityMediaType): List<MetaPreview> =
+        withContext(Dispatchers.Default) {
+            val settings = TmdbSettingsRepository.snapshot()
+            if (!settings.enabled) return@withContext emptyList()
+            val language = normalizeTmdbLanguage(settings.language)
+            val today = CurrentDateProvider.todayIsoDate()
+            val path = if (mediaType == TmdbEntityMediaType.TV) "tv" else "movie"
+            val response = try {
+                fetch<TmdbDiscoverResponse>(endpoint = "trending/$path/day", query = mapOf("language" to language))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.w(e) { "trending/$path failed" }
+                null
+            }
+            response?.results.orEmpty()
+                .filter { result ->
+                    val released = if (mediaType == TmdbEntityMediaType.TV) result.firstAirDate else result.releaseDate
+                    result.id > 0 && !released.isNullOrBlank() && released <= today
+                }
+                .mapNotNull { mapEntityDiscoverResult(it, mediaType, language, emptyMap()) }
+                .take(10)
+        }
+
+    private val providerLogoCache = mutableMapOf<String, String?>()
+
+    /** Logo of the subscription service streaming this title in [watchRegion], if TMDB knows one. */
+    suspend fun primaryProviderLogo(mediaType: String, metaId: String, watchRegion: String): String? =
+        withContext(Dispatchers.Default) {
+            if (!TmdbSettingsRepository.snapshot().enabled) return@withContext null
+            val key = "$mediaType:$metaId:$watchRegion"
+            synchronized(enrichmentCacheLock) {
+                if (key in providerLogoCache) return@withContext providerLogoCache[key]
+            }
+            val logo = try {
+                val tmdbId = TmdbService.ensureTmdbId(metaId, mediaType)?.toIntOrNull()
+                    ?: return@withContext null
+                val path = if (TmdbService.normalizeMediaType(mediaType) == "tv") "tv" else "movie"
+                val regions = fetch<TmdbWatchProvidersResponse>(endpoint = "$path/$tmdbId/watch/providers")
+                    ?.results.orEmpty()
+                (regions[watchRegion] ?: regions["US"])
+                    ?.flatrate
+                    ?.minByOrNull { it.displayPriority ?: Int.MAX_VALUE }
+                    ?.let { buildImageUrl(it.logoPath, "w92") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.w(e) { "watch/providers failed for $metaId" }
+                return@withContext null
+            }
+            synchronized(enrichmentCacheLock) { providerLogoCache[key] = logo }
+            logo
+        }
+
     suspend fun fetchWatchProviderBrowse(
-        watchProviderId: Int,
+        watchProviderIds: Set<Int>,
         platformName: String,
         watchRegion: String,
     ): TmdbEntityBrowseData? = withContext(Dispatchers.Default) {
@@ -557,7 +614,7 @@ object TmdbMetadataService {
         if (!settings.enabled) return@withContext null
         val language = normalizeTmdbLanguage(settings.language)
         val normalizedRegion = watchRegion.trim().uppercase().ifBlank { "US" }
-        val cacheKey = "watch:$watchProviderId:$normalizedRegion:$language"
+        val cacheKey = "watch:${watchProviderIds.joinToString("-")}:$normalizedRegion:$language"
         entityBrowseCache[cacheKey]?.let { return@withContext it }
 
         val rails = coroutineScope {
@@ -566,7 +623,7 @@ object TmdbMetadataService {
                     TmdbEntityRailType.entries.map { railType ->
                         async {
                             val pageResult = fetchWatchProviderRailPage(
-                                watchProviderId = watchProviderId,
+                                watchProviderIds = watchProviderIds,
                                 watchRegion = normalizedRegion,
                                 mediaType = mediaType,
                                 railType = railType,
@@ -595,7 +652,7 @@ object TmdbMetadataService {
 
         val data = TmdbEntityBrowseData(
             header = TmdbEntityHeader(
-                id = watchProviderId,
+                id = watchProviderIds.first(),
                 kind = TmdbEntityKind.COMPANY,
                 name = platformName,
                 logo = null,
@@ -711,14 +768,14 @@ object TmdbMetadataService {
     }
 
     suspend fun fetchWatchProviderRailPage(
-        watchProviderId: Int,
+        watchProviderIds: Set<Int>,
         watchRegion: String,
         mediaType: TmdbEntityMediaType,
         railType: TmdbEntityRailType,
         language: String,
         page: Int,
     ): TmdbEntityRailPageResult {
-        val cacheKey = "watch:$watchProviderId:$watchRegion:${mediaType.value}:${railType.value}:$language:page:$page"
+        val cacheKey = "watch:${watchProviderIds.joinToString("-")}:$watchRegion:${mediaType.value}:${railType.value}:$language:page:$page"
         entityRailCache[cacheKey]?.let { cached ->
             return TmdbEntityRailPageResult(items = cached, hasMore = cached.isNotEmpty())
         }
@@ -749,10 +806,15 @@ object TmdbMetadataService {
                     put("language", requestLanguage)
                     put("page", page.toString())
                     put("sort_by", sortBy)
-                    put("with_watch_providers", watchProviderId.toString())
+                    put("with_watch_providers", watchProviderIds.joinToString("|"))
                     put("watch_region", watchRegion)
                     put("with_watch_monetization_types", "flatrate|free|ads|rent|buy")
                     if (voteCountFloor != null) put("vote_count.gte", voteCountFloor.toString())
+                    // Sorted by date, so without this the row opens with titles nobody can watch yet.
+                    if (railType == TmdbEntityRailType.RECENT) {
+                        val field = if (mediaType == TmdbEntityMediaType.TV) "first_air_date.lte" else "primary_release_date.lte"
+                        put(field, CurrentDateProvider.todayIsoDate())
+                    }
                 }
                 return fetch<TmdbDiscoverResponse>(endpoint = endpoint, query = queryParams)
             }
@@ -791,7 +853,7 @@ object TmdbMetadataService {
                 hasMore = page < totalPages && mappedItems.isNotEmpty(),
             )
         } catch (e: Exception) {
-            log.w(e) { "Failed to fetch watch-provider rail ${railType.value}/${mediaType.value} for $watchProviderId" }
+            log.w(e) { "Failed to fetch watch-provider rail ${railType.value}/${mediaType.value} for $watchProviderIds" }
             TmdbEntityRailPageResult(items = emptyList(), hasMore = false)
         }
 
@@ -2494,6 +2556,8 @@ private data class TmdbWatchProviderRegion(
 private data class TmdbWatchProviderCompany(
     @SerialName("provider_id") val providerId: Int? = null,
     @SerialName("provider_name") val providerName: String? = null,
+    @SerialName("logo_path") val logoPath: String? = null,
+    @SerialName("display_priority") val displayPriority: Int? = null,
 )
 
 @Serializable

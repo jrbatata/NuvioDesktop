@@ -175,7 +175,7 @@ private fun StreamInfoSection(
 ) {
     Column {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = Color.White.copy(alpha = 0.5f),

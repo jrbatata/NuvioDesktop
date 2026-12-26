@@ -37,7 +37,7 @@ internal class HomeBackdropState(
     val pagerState: PagerState,
     private val urls: List<String?>,
     private val mode: MetaScreenBackgroundMode,
-    private val background: Color,
+    val background: Color,
     private val artwork: MutableMap<String, HeroArtwork?>,
 ) {
     val enabled = mode.usesBackdropBackground
@@ -81,7 +81,7 @@ internal class HomeBackdropState(
 
     suspend fun prepare(url: String, image: coil3.Image) {
         if (!enabled || artwork[url] != null) return
-        artwork[url] = prepareHeroArtwork(image, mode == MetaScreenBackgroundMode.Cinematic)
+        artwork[url] = prepareHeroArtwork(image, mode == MetaScreenBackgroundMode.Cinematic, background)
     }
 }
 
@@ -134,20 +134,19 @@ internal fun HomeBackdrop(state: HomeBackdropState, listState: LazyListState) {
     }
 
     CinematicBackground(
-        listState = listState,
-        image = rememberBlurredArtwork(state.first),
-        next = rememberBlurredArtwork(state.second),
+        image = rememberBlurredArtwork(state.first, state.background),
+        next = rememberBlurredArtwork(state.second, state.background),
         progress = { state.progress },
     )
 }
 
 @Composable
-private fun rememberBlurredArtwork(artwork: HeroArtwork?): ImageBitmap? {
+private fun rememberBlurredArtwork(artwork: HeroArtwork?, background: Color): ImageBitmap? {
     if (artwork == null) return null
     LaunchedEffect(artwork) {
         if (artwork.blurred == null) {
             artwork.blurred = withContext(Dispatchers.Default) {
-                runCatching { prepareArtworkBackdrop(artwork.sample.image) }.getOrNull()
+                runCatching { prepareArtworkBackdrop(artwork.sample.image, background) }.getOrNull()
             }
         }
     }

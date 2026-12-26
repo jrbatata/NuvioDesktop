@@ -1,5 +1,8 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.foundation.shape.CircleShape
+import com.nuvio.app.core.ui.ArtworkTextArea
+import com.nuvio.app.core.ui.BlurredArtwork
 import com.nuvio.app.core.ui.rememberAnimatedArtworkAnimation
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -541,13 +544,15 @@ private fun SeasonTextChipScrollRow(
         items(seasons, key = { season -> season }) { season ->
             val isSelected = season == currentSeason
             val onSecondaryClick = onLongPress?.let { handler -> { handler(season) } }
-            val chipShape = RoundedCornerShape(sizing.seasonChipRadius)
+            val chipShape = if (isDesktop) CircleShape else RoundedCornerShape(sizing.seasonChipRadius)
             Box(
                 modifier = Modifier
                     .clip(chipShape)
                     .background(
                         if (isSelected) {
                             backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        } else if (isDesktop) {
+                            MaterialTheme.colorScheme.surface
                         } else {
                             Color.Transparent
                         },
@@ -875,20 +880,38 @@ private fun EpisodeHorizontalCard(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.42f to Color.Transparent,
-                        0.56f to Color.Black.copy(alpha = 0.20f),
-                        0.70f to Color.Black.copy(alpha = 0.45f),
-                        0.84f to Color.Black.copy(alpha = 0.68f),
-                        1f to Color.Black.copy(alpha = 0.92f),
+        if (isDesktop) {
+            BlurredArtwork(
+                url = imageUrl,
+                area = ArtworkTextArea.CARD_BOTTOM,
+                aspectRatio = metrics.cardWidth / metrics.cardHeight,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (isEpisodic) {
+                video.episode?.let { number ->
+                    EpisodeNumberBadge(
+                        number = number,
+                        metrics = metrics,
+                        modifier = Modifier.align(Alignment.TopStart).padding(metrics.contentPadding),
+                    )
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.42f to Color.Transparent,
+                            0.56f to Color.Black.copy(alpha = 0.20f),
+                            0.70f to Color.Black.copy(alpha = 0.45f),
+                            0.84f to Color.Black.copy(alpha = 0.68f),
+                            1f to Color.Black.copy(alpha = 0.92f),
+                        ),
                     ),
-                ),
-        )
+            )
+        }
 
         // The check marks any watched episode. The rewatch marker beside it only appears when the
         // running session has covered this exact episode.
@@ -906,8 +929,9 @@ private fun EpisodeHorizontalCard(
         EpisodeAvailabilityBadge(
             video = video,
             modifier = Modifier
-                .align(if (isWatched) Alignment.TopStart else Alignment.TopEnd)
-                .padding(metrics.contentPadding),
+                .align(if (isWatched && !isDesktop) Alignment.TopStart else Alignment.TopEnd)
+                .padding(metrics.contentPadding)
+                .padding(end = if (isWatched && isDesktop) 40.dp else 0.dp),
         )
 
         Column(
@@ -922,7 +946,7 @@ private fun EpisodeHorizontalCard(
                 ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (isEpisodic) {
+            if (isEpisodic && !isDesktop) {
                 EpisodeCodeBadge(
                     text = video.episodeBadge(),
                     textSize = metrics.badgeTextSize,
@@ -945,7 +969,7 @@ private fun EpisodeHorizontalCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            if (!video.overview.isNullOrBlank()) {
+            if (!isDesktop && !video.overview.isNullOrBlank()) {
                 Text(
                     text = video.overview,
                     style = MaterialTheme.typography.bodySmall.copy(
@@ -958,7 +982,7 @@ private fun EpisodeHorizontalCard(
                 )
             }
 
-            if (runtimeLabel != null || ratingLabel != null || formattedDate != null) {
+            if (!isDesktop && (runtimeLabel != null || ratingLabel != null || formattedDate != null)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1012,6 +1036,20 @@ private fun EpisodeHorizontalCard(
             )
         }
     }
+}
+
+/** White, in the corner of the card: the episode is told by its number alone. */
+@Composable
+private fun EpisodeNumberBadge(number: Int, metrics: EpisodeHorizontalCardMetrics, modifier: Modifier = Modifier) {
+    Text(
+        text = number.toString(),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = Color.Black,
+        maxLines = 1,
+        modifier = modifier
+            .background(Color.White, RoundedCornerShape(metrics.badgeRadius))
+            .padding(horizontal = metrics.badgeHorizontalPadding, vertical = metrics.badgeVerticalPadding),
+    )
 }
 
 private data class EpisodeHorizontalCardMetrics(
@@ -1385,7 +1423,7 @@ private fun EpisodeListCard(
                     }
                 }
 
-                if (!video.overview.isNullOrBlank()) {
+                if (!isDesktop && !video.overview.isNullOrBlank()) {
                     Text(
                         text = video.overview,
                         style = MaterialTheme.typography.bodyMedium.copy(

@@ -3,10 +3,17 @@ const seek = document.getElementById("seek");
 const positionLabel = document.getElementById("position");
 const durationLabel = document.getElementById("duration");
 const timeLabel = document.getElementById("timeLabel");
+const releaseYear = document.getElementById("releaseYear");
+const actionRow = document.getElementById("actionRow");
+const trackShortcuts = document.getElementById("trackShortcuts");
+const moreActionsButton = document.getElementById("moreActionsButton");
+const moreActionsLabel = document.getElementById("moreActionsLabel");
 const volumeControl = document.getElementById("volumeControl");
 const volumeButton = document.getElementById("volumeButton");
 const volumeIcon = document.getElementById("volumeIcon");
 const volumeSlider = document.getElementById("volumeSlider");
+const muteButton = document.getElementById("muteButton");
+const muteIcon = document.getElementById("muteIcon");
 const bufferingStatus = document.getElementById("bufferingStatus");
 const playbackError = document.getElementById("playbackError");
 const playbackErrorTitle = document.getElementById("playbackErrorTitle");
@@ -361,6 +368,8 @@ let state = {
   bufferedPositionMs: 0,
   audioTracks: [],
   subtitleTracks: [],
+  trackShortcuts: [],
+  releaseYear: "",
   sourceIsLoading: false,
   sourceFilters: [],
   sourceItems: [],
@@ -640,17 +649,19 @@ const syncVolumeControl = () => {
   const mutedStr = state.mutedLabel || "";
   const volumeFormat = state.volumeLevelLabelFormat || "";
   const label = percent === 0 ? mutedStr : volumeFormat.replace("%s", `${percent}%`).replace("%1$s", `${percent}%`);
-  volumeControl.style.setProperty("--volume-position", `${sliderPosition}%`);
+  volumeSlider.style.setProperty("--volume-position", `${sliderPosition}%`);
   volumeSlider.value = String(percent);
   volumeSlider.setAttribute("aria-label", label);
   volumeSlider.setAttribute("aria-valuetext", percent > 100 ? `${percent}%, boosted` : `${percent}%`);
   volumeSlider.setAttribute("title", label);
-  volumeIcon.setAttribute("href", percent === 0 ? "#icon-volume-muted" : "#icon-volume");
-  if (volumeButton) {
-    const btnLabel = percent === 0 ? (state.unmuteLabel || "Unmute") : (state.muteLabel || "Mute");
-    volumeButton.setAttribute("aria-label", btnLabel);
-    volumeButton.setAttribute("title", btnLabel);
-  }
+  const icon = percent === 0 ? "#icon-volume-muted" : "#icon-volume";
+  volumeIcon.setAttribute("href", icon);
+  muteIcon.setAttribute("href", icon);
+  volumeButton.setAttribute("aria-label", label);
+  volumeButton.setAttribute("title", label);
+  const muteLabel = percent === 0 ? (state.unmuteLabel || "Unmute") : (state.muteLabel || "Mute");
+  muteButton.setAttribute("aria-label", muteLabel);
+  muteButton.setAttribute("title", muteLabel);
 };
 
 const seekToastLabel = command => {
@@ -2340,7 +2351,7 @@ const renderStreamInfoModal = () => {
     block.className = "stream-info-section";
     const title = document.createElement("div");
     title.className = "stream-info-section-title";
-    title.textContent = String(section.title || "").toUpperCase();
+    title.textContent = String(section.title || "");
     block.appendChild(title);
     if (section.name) {
       const head = document.createElement("div");
@@ -2820,6 +2831,7 @@ const renderChrome = () => {
   root.classList.toggle("pip-mode", Boolean(state.isInPip));
   if (!state.isInPip && isPipLocked) setPipLocked(false);
   root.classList.toggle("chrome-hidden", Boolean(showError || !state.controlsVisible));
+  if (root.classList.contains("chrome-hidden")) setVolumeOpen(false);
   root.classList.toggle("modal-open", Boolean(activeModal));
   root.classList.toggle("info-open", activeModal === "streamInfo");
   root.classList.toggle("source-visible", Boolean(!showError && !isPlaying && !state.isLoading && (state.streamTitle || state.providerName)));
@@ -2872,6 +2884,11 @@ const renderChrome = () => {
   setActionButtonLabel("chapters", state.chaptersLabel || "Chapters");
   setTextContent(streamInfoLabel, state.streamInfoLabel || "Stream info");
   setActionButtonLabel("streamInfo", state.streamInfoLabel || "Stream info");
+  setTextContent(releaseYear, state.releaseYear || "");
+  setTextContent(moreActionsLabel, state.moreActionsLabel || "More actions");
+  setAttr(moreActionsButton, "aria-label", state.moreActionsLabel || "More actions");
+  renderTrackShortcuts();
+  layoutActionRow();
   renderChapterMarks();
   if (!hasChapters && activeModal === "chapters") closePlayerModal(false);
   syncActionFocusState();
@@ -2974,9 +2991,91 @@ const shortcutCommandForEvent = event => {
   }
 };
 
+let trackShortcutSignature = "";
+const renderTrackShortcuts = () => {
+  const shortcuts = Array.isArray(state.trackShortcuts) ? state.trackShortcuts : [];
+  const signature = JSON.stringify(shortcuts);
+  if (signature === trackShortcutSignature) return;
+  trackShortcutSignature = signature;
+  // Same buttons, new state: replacing them would drop the focus on the one just pressed.
+  while (trackShortcuts.children.length > shortcuts.length) trackShortcuts.lastElementChild.remove();
+  shortcuts.forEach((shortcut, index) => {
+    let button = trackShortcuts.children[index];
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "action shortcut";
+      button.dataset.command = `trackShortcut${index}`;
+      button.append(document.createElement("span"));
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        noteChromeActivity(true);
+        send("trackShortcut", index);
+      });
+      trackShortcuts.append(button);
+    }
+    button.firstElementChild.textContent = shortcut.label;
+    button.classList.toggle("selected", Boolean(shortcut.selected));
+    setAttr(button, "aria-pressed", shortcut.selected ? "true" : "false");
+  });
+};
+
+const actionSlotWidth = 36;
+// What a label under the pointer needs, so showing one never pushes into the shortcuts.
+const actionLabelRoom = 150;
+
+const setMoreActionsOpen = open => {
+  actionRow.classList.toggle("more-open", open);
+  setAttr(moreActionsButton, "aria-expanded", open ? "true" : "false");
+};
+
+/** Every action in the row when they fit, else the secondary ones behind "more". */
+const layoutActionRow = () => {
+  const rowWidth = actionRow.clientWidth;
+  if (!rowWidth) return;
+  const count = selector => Array.from(document.querySelectorAll(selector)).filter(button => !button.hidden).length;
+  const extras = count(".extra-actions .action");
+  // The volume button is one more slot.
+  const primary = count(".action-end .action:not(.more-action)") - extras + 1;
+  const start = count(".action-start .action") * actionSlotWidth;
+  // A narrow window gives up the last shortcuts first, never the controls.
+  const shortcuts = Array.from(trackShortcuts.children);
+  shortcuts.forEach(button => { button.hidden = false; });
+  const least = Math.max(start, (primary + 1) * actionSlotWidth) + 16;
+  while (shortcuts.length && trackShortcuts.offsetWidth > rowWidth - least * 2) shortcuts.pop().hidden = true;
+  const shortcutsWidth = trackShortcuts.offsetWidth;
+  const room = rowWidth - (shortcutsWidth ? (rowWidth + shortcutsWidth) / 2 : start + actionLabelRoom) - 12;
+  const compact = (primary + extras) * actionSlotWidth + actionLabelRoom > room;
+  if (compact === actionRow.classList.contains("compact")) return;
+  actionRow.classList.toggle("compact", compact);
+  setMoreActionsOpen(false);
+};
+
+moreActionsButton.addEventListener("click", event => {
+  event.stopPropagation();
+  noteChromeActivity(true);
+  setMoreActionsOpen(!actionRow.classList.contains("more-open"));
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest("#moreActionsButton")) setMoreActionsOpen(false);
+}, true);
+
+const isVolumeOpen = () => volumeControl.classList.contains("open");
+const setVolumeOpen = open => {
+  volumeControl.classList.toggle("open", open);
+  setAttr(volumeButton, "aria-expanded", open ? "true" : "false");
+};
+document.addEventListener("pointerdown", event => {
+  if (!event.target.closest("#volumeControl")) setVolumeOpen(false);
+}, true);
+volumeControl.addEventListener("focusout", event => {
+  if (event.relatedTarget && !volumeControl.contains(event.relatedTarget)) setVolumeOpen(false);
+});
+new ResizeObserver(layoutActionRow).observe(actionRow);
+
 const visibleActionButtons = () =>
   Array.from(document.querySelectorAll(".action-pill .action"))
-    .filter(button => !button.hidden && !button.disabled && window.getComputedStyle(button).display !== "none");
+    .filter(button => !button.hidden && !button.disabled && button.offsetParent !== null);
 
 const setFocusedActionButton = (button, { focus = true } = {}) => {
   if (!button || button.hidden || button.disabled) return false;
@@ -3715,6 +3814,11 @@ function showHiddenSubtitles() {
 
 volumeButton.addEventListener("click", () => {
   noteChromeActivity();
+  setVolumeOpen(!isVolumeOpen());
+});
+
+muteButton.addEventListener("click", () => {
+  noteChromeActivity();
   if (state.volumeLevel > 0) {
     preMuteVolumeLevel = state.volumeLevel;
     state.volumeLevel = 0;
@@ -3859,7 +3963,7 @@ window.playerControls = nextState => {
 
 const isControlsSurfaceEvent = event => {
   if (activeModal) return true;
-  if (event.target.closest("button, input, textarea, select, a, .action-pill, .volume-control, .modal-layer, .skip-prompt, .next-episode-card")) {
+  if (event.target.closest("button, input, textarea, select, a, .action-row, .volume-control, .modal-layer, .skip-prompt, .next-episode-card")) {
     return true;
   }
 
@@ -4234,6 +4338,12 @@ document.addEventListener("keydown", event => {
     event.preventDefault();
     closePlayerModal(true);
     focusShortcutRoot();
+    return;
+  }
+  if (event.key === "Escape" && isVolumeOpen()) {
+    event.preventDefault();
+    setVolumeOpen(false);
+    volumeButton.focus({ preventScroll: true });
     return;
   }
   if (event.key === "Escape") {

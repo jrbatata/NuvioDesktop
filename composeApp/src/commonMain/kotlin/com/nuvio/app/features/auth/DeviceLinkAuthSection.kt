@@ -80,9 +80,9 @@ internal fun DeviceLinkAuthSection(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(5.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(AuthFieldBackground)
-                        .border(1.dp, AuthFieldBorder, RoundedCornerShape(5.dp))
+                        .border(1.dp, AuthFieldBorder, RoundedCornerShape(10.dp))
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -150,10 +150,10 @@ internal fun DeviceLinkAuthSection(
                         text = stringResource(Res.string.compose_auth_link_cancel),
                         modifier = Modifier.clickable(onClick = onCancel),
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = AuthTextPrimary,
-                            fontSize = (13f * scale).sp,
-                            lineHeight = (18f * scale).sp,
-                            fontWeight = FontWeight.Medium,
+                            color = AuthAccent,
+                            fontSize = (12f * scale).sp,
+                            lineHeight = (16f * scale).sp,
+                            fontWeight = FontWeight.SemiBold,
                         ),
                     )
                 }

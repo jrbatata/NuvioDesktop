@@ -26,6 +26,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import nuvio.composeapp.generated.resources.Res
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
@@ -33,6 +34,27 @@ import kotlin.time.TimeSource
 
 private const val MemberAvatarBucket = "membership-profile-avatars"
 private val AvatarCatalogRefreshInterval = 15.minutes
+
+internal const val DefaultAvatarId = "kino-blue"
+
+// Shipped inside the app with the same ids as the TV app, so profiles have avatars without any server.
+internal val BundledAvatars: List<AvatarCatalogItem> = listOf(
+    "blue" to "#1E90FF", "purple" to "#8B4DFF", "pink" to "#E8409A",
+    "orange" to "#FF7A4D", "yellow" to "#FFC414", "green" to "#4CC93A",
+    "teal" to "#0FD3B0", "indigo" to "#6374FF", "gray" to "#7F8FA6",
+).mapIndexed { index, (color, hex) ->
+    AvatarCatalogItem(
+        id = "kino-$color",
+        displayName = "Kino ${index + 1}",
+        category = "",
+        sortOrder = index,
+        bgColor = hex,
+        localImageUrl = bundledAvatarUri(color),
+    )
+}
+
+private fun bundledAvatarUri(color: String): String? =
+    runCatching { Res.getUri("files/avatars/kino_$color.png") }.getOrNull()
 
 @Serializable
 private data class StoredAvatarCatalogPayload(
@@ -62,7 +84,7 @@ object AvatarRepository {
     private val log = Logger.withTag("AvatarRepository")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    private val _avatars = MutableStateFlow<List<AvatarCatalogItem>>(emptyList())
+    private val _avatars = MutableStateFlow(BundledAvatars)
     val avatars: StateFlow<List<AvatarCatalogItem>> = _avatars.asStateFlow()
 
     private var standardCatalog = emptyList<AvatarCatalogItem>()
@@ -261,7 +283,7 @@ object AvatarRepository {
 
     private fun publishCatalog() {
         _avatars.value = availableAvatarCatalog(
-            standardCatalog = standardCatalog,
+            standardCatalog = BundledAvatars + standardCatalog,
             memberCatalog = memberCatalog,
             hasMemberAccess = hasMemberAccess,
         )

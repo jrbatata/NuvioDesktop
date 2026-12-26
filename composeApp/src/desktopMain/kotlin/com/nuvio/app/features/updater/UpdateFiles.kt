@@ -16,7 +16,7 @@ internal fun updateDirectory(root: Path): Path {
 }
 
 internal fun clearOldUpdates(directory: Path, extensions: List<String>, pending: Path) {
-    Files.newDirectoryStream(directory, "Nuvio-*").use { files ->
+    Files.newDirectoryStream(directory, "{Nuvio,Kino}-*").use { files ->
         for (file in files) {
             if (file == pending || !Files.isRegularFile(file, NOFOLLOW_LINKS)) continue
             val name = file.fileName.toString()

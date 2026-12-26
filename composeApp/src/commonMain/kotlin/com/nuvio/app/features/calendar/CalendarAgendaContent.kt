@@ -112,7 +112,7 @@ internal fun DateBadge(epochDay: Long, today: Long, modifier: Modifier = Modifie
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = weekday.uppercase(),
+            text = weekday.replaceFirstChar(Char::uppercase),
             style = MaterialTheme.typography.labelMedium,
             color = if (isToday) colors.accent else colors.textMuted,
             maxLines = 1,
@@ -125,7 +125,7 @@ internal fun DateBadge(epochDay: Long, today: Long, modifier: Modifier = Modifie
             maxLines = 1,
         )
         Text(
-            text = month.uppercase(),
+            text = month.replaceFirstChar(Char::uppercase),
             style = MaterialTheme.typography.labelMedium,
             color = colors.textMuted,
             maxLines = 1,

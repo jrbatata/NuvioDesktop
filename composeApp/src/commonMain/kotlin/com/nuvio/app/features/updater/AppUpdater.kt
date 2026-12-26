@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.hours
 
 data class AppUpdate(
     val tag: String,
@@ -43,6 +44,8 @@ data class AppUpdaterUiState(
     val errorMessage: String? = null,
     val isDebugTest: Boolean = false,
 )
+
+private val CHECK_INTERVAL = 4.hours
 
 class AppUpdaterController internal constructor(
     private val scope: CoroutineScope,
@@ -79,7 +82,13 @@ class AppUpdaterController internal constructor(
             return
         }
         autoCheckStarted = true
-        checkForUpdates(force = false, showNoUpdateFeedback = false)
+        scope.launch {
+            // An app left open for days still hears about a release.
+            while (true) {
+                if (!_uiState.value.isUpdateAvailable) checkForUpdates(force = false, showNoUpdateFeedback = false)
+                delay(CHECK_INTERVAL)
+            }
+        }
     }
 
     fun checkForUpdates(force: Boolean, showNoUpdateFeedback: Boolean) {
@@ -292,7 +301,7 @@ class AppUpdaterController internal constructor(
             updateChannel = preferences.channel.value,
             update = AppUpdate(
                 tag = "9.9.9",
-                title = "Nuvio 9.9.9",
+                title = "Kino 9.9.9",
                 notes = """
                     A local preview of the new update experience.
 

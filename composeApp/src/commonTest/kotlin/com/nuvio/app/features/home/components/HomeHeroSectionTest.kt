@@ -46,14 +46,14 @@ class HomeHeroSectionTest {
     }
 
     @Test
-    fun `desktop hero keeps the existing full bleed layout at sixteen by nine`() {
+    fun `desktop hero leaves only the first row below it at sixteen by nine`() {
         val layout = homeHeroLayout(
             maxWidthDp = 2560f,
             viewportHeightDp = 1440f,
             preferDesktopLayout = true,
         )
 
-        assertEquals(640f, layout.heroHeight.value, 0.001f)
+        assertEquals(1152f, layout.heroHeight.value, 0.001f)
         assertEquals(2560f, layout.contentContainerMaxWidth.value, 0.001f)
         assertEquals(32f, layout.contentHorizontalPadding.value, 0.001f)
         assertEquals(40f, layout.contentVerticalPadding.value, 0.001f)

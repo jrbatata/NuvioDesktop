@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.runtime.staticCompositionLocalOf
+import nuvio.composeapp.generated.resources.action_configure
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -72,6 +74,9 @@ import nuvio.composeapp.generated.resources.playback_unavailable
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.shuffle_stop
 import org.jetbrains.compose.resources.stringResource
+
+/** Opens the addon and plugin setup; null where there is no way there. */
+val LocalConfigureSources = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 data class DetailSecondaryAction(
     val label: String,
@@ -286,9 +291,15 @@ fun DetailActions(
             onClick = onClick,
         )
     }
+    // With nothing able to play the title, the button leads to the setup instead.
+    val configureSources = LocalConfigureSources.current.takeIf { !playEnabled }
     DetailActionButtons(
-        playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
-        playEnabled = playEnabled,
+        playLabel = when {
+            playEnabled -> playLabel
+            configureSources != null -> stringResource(Res.string.action_configure)
+            else -> stringResource(Res.string.playback_unavailable)
+        },
+        playEnabled = playEnabled || configureSources != null,
         pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
         secondaryActions = buildList {
             if (!shuffleEnabled) shuffleAction?.let(::add)
@@ -311,8 +322,8 @@ fun DetailActions(
             )
         },
         isTablet = isTablet,
-        onPlayClick = onPlayClick,
-        onPlayLongClick = onPlayLongClick,
+        onPlayClick = configureSources ?: onPlayClick,
+        onPlayLongClick = onPlayLongClick.takeIf { playEnabled },
     )
 }
 

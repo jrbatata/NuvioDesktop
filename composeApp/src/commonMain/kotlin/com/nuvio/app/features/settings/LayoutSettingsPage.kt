@@ -31,6 +31,10 @@ import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.dismissNuvioBottomSheet
 import com.nuvio.app.isDesktop
 import kotlinx.coroutines.launch
+import com.nuvio.app.core.ui.PosterCardStyleRepository
+import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
+import nuvio.composeapp.generated.resources.layout_reduce_animations_sub
+import nuvio.composeapp.generated.resources.layout_reduce_animations
 import nuvio.composeapp.generated.resources.cd_selected
 import nuvio.composeapp.generated.resources.compose_settings_page_hover_preview
 import nuvio.composeapp.generated.resources.settings_appearance_desktop_navigation
@@ -108,6 +112,14 @@ internal fun LazyListScope.layoutSettingsContent(
                         isTablet = isTablet,
                         onClick = onHoverPreviewClick,
                     )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.layout_reduce_animations),
+                        description = stringResource(Res.string.layout_reduce_animations_sub),
+                        checked = rememberPosterCardStyleUiState().reduceAnimations,
+                        isTablet = isTablet,
+                        onCheckedChange = PosterCardStyleRepository::setReduceAnimations,
+                    )
                 }
             }
         }
@@ -142,7 +154,8 @@ internal fun LazyListScope.layoutSettingsContent(
             }
         }
     }
-    if (isDesktop || !isIos || liquidGlassNativeTabBarSupported) {
+    // Desktop has a single navigation, the fixed top menu, so there is nothing to choose there.
+    if (!isDesktop && (!isIos || liquidGlassNativeTabBarSupported)) {
         item {
             var showNavBarStyleSheet by remember { mutableStateOf(false) }
             var showDesktopNavigationSheet by remember { mutableStateOf(false) }

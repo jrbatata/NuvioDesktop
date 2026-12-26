@@ -27,6 +27,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.features.home.components.HomeSourceOnboarding
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,6 +39,7 @@ internal fun LazyListScope.discoverContent(
     onTypeSelected: (String) -> Unit,
     onCatalogSelected: (String) -> Unit,
     onGenreSelected: (String?) -> Unit,
+    onConnectServer: () -> Unit = {},
     onRetry: (() -> Unit)? = null,
     watchedKeys: Set<String> = emptySet(),
     fullyWatchedSeriesKeys: Set<String> = emptySet(),
@@ -91,6 +93,7 @@ internal fun LazyListScope.discoverContent(
                     errorMessage = state.errorMessage,
                     networkCondition = networkCondition,
                     onRetry = onRetry,
+                    onConnectServer = onConnectServer,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -202,6 +205,7 @@ private fun DiscoverEmptyStateCard(
     errorMessage: String?,
     networkCondition: NetworkCondition,
     onRetry: (() -> Unit)? = null,
+    onConnectServer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (
@@ -221,8 +225,11 @@ private fun DiscoverEmptyStateCard(
 
     when (reason) {
         DiscoverEmptyStateReason.NoActiveAddons -> {
-            title = stringResource(Res.string.home_empty_no_sources_title)
-            message = stringResource(Res.string.search_empty_no_sources_message)
+            HomeSourceOnboarding(
+                modifier = modifier,
+                onConnectServer = onConnectServer,
+            )
+            return
         }
 
         DiscoverEmptyStateReason.NoDiscoverCatalogs -> {

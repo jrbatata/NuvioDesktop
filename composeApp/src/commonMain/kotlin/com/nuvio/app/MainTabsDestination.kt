@@ -42,7 +42,7 @@ import com.nuvio.app.core.ui.LocalNuvioNavBarScrollState
 import com.nuvio.app.core.ui.LocalVerticalBarWidth
 import com.nuvio.app.core.ui.NuvioNavBarScrollState
 import com.nuvio.app.core.ui.NuvioClassicNavigationBar
-import com.nuvio.app.core.ui.DesktopNavigationBar
+import com.nuvio.app.core.ui.DesktopTopMenuHeight
 import com.nuvio.app.core.ui.FloatingNavigationBar
 import com.nuvio.app.core.ui.FloatingNavigationItem
 import com.nuvio.app.core.ui.PlatformBackHandler
@@ -99,16 +99,16 @@ internal fun MainTabsDestination(
             liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
         }
         val isControllerNavigationActive = LocalIsControllerNavigationActive.current == true
-        val useDesktopSidebar = isTabletLayout &&
+        val useDesktopSidebar = !isDesktop &&
+            isTabletLayout &&
             !useNativeBottomTabs &&
-            desktopNavigationLayout == DesktopNavigationLayout.Sidebar &&
-            (isDesktop || isControllerNavigationActive)
-        val useDesktopTopBar = isDesktop && !useNativeBottomTabs && !useDesktopSidebar
+            isControllerNavigationActive
+        val useDesktopTopBar = isDesktop && !useNativeBottomTabs
         val useFloatingTopBar = !isDesktop && isTabletLayout && !useNativeBottomTabs
         val topChromePadding = if (useFloatingTopBar || useDesktopTopBar) {
             val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             if (useDesktopTopBar) {
-                statusBarPadding + 48.dp + 64.dp
+                statusBarPadding + DesktopTopMenuHeight
             } else {
                 max(statusBarPadding + 24.dp, 48.dp) + 64.dp
             }
@@ -132,8 +132,8 @@ internal fun MainTabsDestination(
         }
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
         var isTopProfileSwitcherOpen by remember { mutableStateOf(false) }
-        val needsFloatingNavigationItems = useDesktopTopBar ||
-            (isTabletLayout && !useNativeBottomTabs && !isDesktop) ||
+        // On desktop the menu is drawn by MainAppContent, above every screen.
+        val needsFloatingNavigationItems = (isTabletLayout && !useNativeBottomTabs && !isDesktop) ||
             (!isDesktop && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC)
         val floatingNavigationItems = if (needsFloatingNavigationItems) {
             listOf(
@@ -220,9 +220,7 @@ internal fun MainTabsDestination(
             },
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize()) {
-                val requiresNavBarHaze = if (useDesktopTopBar) {
-                    true
-                } else if (isTabletLayout) {
+                val requiresNavBarHaze = if (isTabletLayout) {
                     useFloatingTopBar
                 } else {
                     !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC
@@ -322,24 +320,6 @@ internal fun MainTabsDestination(
                         ),
                         compactSize = true,
                         items = floatingNavigationItems,
-                        glowEnabled = navBarGlowEnabled,
-                    )
-                }
-
-                if (useDesktopTopBar) {
-                    DesktopNavigationBar(
-                        items = floatingNavigationItems,
-                        modifier = Modifier.align(Alignment.TopCenter),
-                        contentPadding = PaddingValues(
-                            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp,
-                            bottom = 8.dp,
-                        ),
-                        scrollState = navBarScrollState,
-                        hazeState = navBarHazeState,
-                        navBarStyle = navBarStyleSetting,
-                        isHeroEnabled = homeCatalogSettingsUiState.heroEnabled,
-                        profileSwitcherOpen = isTopProfileSwitcherOpen,
-                        windowWidth = screenWidth,
                         glowEnabled = navBarGlowEnabled,
                     )
                 }

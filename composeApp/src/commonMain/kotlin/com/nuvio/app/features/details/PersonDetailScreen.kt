@@ -1,5 +1,15 @@
 package com.nuvio.app.features.details
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.nuvio.app.core.ui.DesktopTopMenuHeight
+import com.nuvio.app.core.ui.nuvioFocusBorder
+import com.nuvio.app.features.home.components.PosterGridRow
+import com.nuvio.app.features.home.components.posterGridColumnCountForWidth
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -233,8 +243,9 @@ private fun PersonDetailContent(
 
     val todayDate = remember { CurrentDateProvider.todayIsoDate() }
 
-    val popularCredits = remember(allCredits) {
+    val popularCredits = remember(allCredits, todayDate) {
         allCredits
+            .filter { credit -> credit.rawReleaseDate?.let { it <= todayDate } == true }
             .sortedByDescending { it.popularity ?: 0.0 }
     }
 
@@ -245,15 +256,6 @@ private fun PersonDetailContent(
                 date != null && date <= todayDate
             }
             .sortedByDescending { it.rawReleaseDate ?: "" }
-    }
-
-    val upcomingCredits = remember(allCredits, todayDate) {
-        allCredits
-            .filter { credit ->
-                val date = credit.rawReleaseDate
-                date != null && date > todayDate
-            }
-            .sortedBy { it.rawReleaseDate ?: "" }
     }
 
     val scrollState = rememberScrollState()
@@ -308,9 +310,6 @@ private fun PersonDetailContent(
                 if (useWideLayout) {
                     WidePersonDetailContent(
                         person = person,
-                        popularCredits = popularCredits,
-                        latestCredits = latestCredits,
-                        upcomingCredits = upcomingCredits,
                         watchedKeys = watchedKeys,
                         fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                         onOpenMeta = onOpenMeta,
@@ -362,18 +361,6 @@ private fun PersonDetailContent(
                                 )
                             }
 
-                            if (upcomingCredits.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                DetailPosterRailSection(
-                                    title = stringResource(Res.string.person_upcoming),
-                                    items = upcomingCredits,
-                                    watchedKeys = watchedKeys,
-                                    fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                                    headerHorizontalPadding = 20.dp,
-                                    onPosterClick = onOpenMeta,
-                                )
-                            }
-
                             Spacer(modifier = Modifier.height(32.dp))
                         }
                         NuvioDesktopVerticalScrollbar(
@@ -400,9 +387,6 @@ private const val HAPTIC_TRIGGER_SCROLL_THRESHOLD_PX = 56
 @OptIn(ExperimentalSharedTransitionApi::class)
 private fun WidePersonDetailContent(
     person: PersonDetail,
-    popularCredits: List<MetaPreview>,
-    latestCredits: List<MetaPreview>,
-    upcomingCredits: List<MetaPreview>,
     watchedKeys: Set<String>,
     fullyWatchedSeriesKeys: Set<String> = emptySet(),
     onOpenMeta: (MetaPreview) -> Unit,
@@ -434,60 +418,92 @@ private fun WidePersonDetailContent(
                 .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)),
         )
 
-        val contentScrollState = rememberScrollState()
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+        PersonFilmographyGrid(
+            person = person,
+            watchedKeys = watchedKeys,
+            fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+            onOpenMeta = onOpenMeta,
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+        )
+    }
+}
+
+private enum class FilmographyFilter { All, Movies, Series }
+
+/** Everything already released, newest first, as a grid. */
+@Composable
+private fun PersonFilmographyGrid(
+    person: PersonDetail,
+    watchedKeys: Set<String>,
+    fullyWatchedSeriesKeys: Set<String>,
+    onOpenMeta: (MetaPreview) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val today = remember { CurrentDateProvider.todayIsoDate() }
+    fun List<MetaPreview>.released() = distinctBy { it.id }
+        .filter { credit -> credit.rawReleaseDate?.takeIf { it.isNotBlank() }?.let { it <= today } == true }
+        .sortedByDescending { it.rawReleaseDate.orEmpty() }
+    val movies = remember(person.movieCredits, today) { person.movieCredits.released() }
+    val series = remember(person.tvCredits, today) { person.tvCredits.released() }
+    val showFilter = movies.isNotEmpty() && series.isNotEmpty()
+    var filter by rememberSaveable(person.tmdbId) { mutableStateOf(FilmographyFilter.All) }
+    val credits = remember(movies, series, filter, showFilter) {
+        when {
+            showFilter && filter == FilmographyFilter.Movies -> movies
+            showFilter && filter == FilmographyFilter.Series -> series
+            else -> (movies + series).released()
+        }
+    }
+    val gridState = rememberLazyListState()
+
+    BoxWithConstraints(modifier = modifier) {
+        val columns = posterGridColumnCountForWidth(maxWidth - 80.dp)
+        LazyColumn(
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 40.dp,
+                end = 40.dp,
+                top = DesktopTopMenuHeight,
+                bottom = 40.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nuvioDesktopDragScroll(contentScrollState, Orientation.Vertical)
-                    .verticalScroll(contentScrollState)
-                    .padding(start = 40.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(34.dp),
-            ) {
-                if (popularCredits.isNotEmpty()) {
-                    DetailPosterRailSection(
-                        title = stringResource(Res.string.person_popular),
-                        items = popularCredits,
-                        watchedKeys = watchedKeys,
-                        fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                        headerHorizontalPadding = 0.dp,
-                        onPosterClick = onOpenMeta,
-                    )
-                }
-
-                if (latestCredits.isNotEmpty()) {
-                    DetailPosterRailSection(
-                        title = stringResource(Res.string.person_latest),
-                        items = latestCredits,
-                        watchedKeys = watchedKeys,
-                        fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                        headerHorizontalPadding = 0.dp,
-                        onPosterClick = onOpenMeta,
-                    )
-                }
-
-                if (upcomingCredits.isNotEmpty()) {
-                    DetailPosterRailSection(
-                        title = stringResource(Res.string.person_upcoming),
-                        items = upcomingCredits,
-                        watchedKeys = watchedKeys,
-                        fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                        headerHorizontalPadding = 0.dp,
-                        onPosterClick = onOpenMeta,
-                    )
+            if (showFilter) {
+                item(key = "filter") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilmographyFilter.entries.forEach { entry ->
+                            val selected = entry == filter
+                            Text(
+                                text = stringResource(
+                                    when (entry) {
+                                        FilmographyFilter.All -> Res.string.library_type_all
+                                        FilmographyFilter.Movies -> Res.string.media_movies
+                                        FilmographyFilter.Series -> Res.string.media_series
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (selected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .nuvioFocusBorder(CircleShape)
+                                    .clip(CircleShape)
+                                    .background(if (selected) Color.White else MaterialTheme.colorScheme.surface)
+                                    .clickable { filter = entry }
+                                    .padding(horizontal = 18.dp, vertical = 9.dp),
+                            )
+                        }
+                    }
                 }
             }
-            NuvioDesktopVerticalScrollbar(
-                state = contentScrollState,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
-            )
+            items(credits.chunked(columns), key = { row -> row.joinToString { it.type + it.id } }) { row ->
+                PosterGridRow(
+                    items = row,
+                    columns = columns,
+                    watchedKeys = watchedKeys,
+                    fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                    onPosterClick = onOpenMeta,
+                )
+            }
         }
     }
 }
@@ -662,7 +678,7 @@ private fun PersonSidebarFact(
 @Composable
 private fun SidebarLabel(text: String) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = MaterialTheme.typography.labelSmall.copy(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.0.sp,

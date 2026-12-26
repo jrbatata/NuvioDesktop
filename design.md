@@ -1,174 +1,347 @@
 <!-- DESIGN SYSTEM -->
 ---
 version: alpha
-name: Apple
-description: "A photography-first interface that turns marketing into a museum gallery. Edge-to-edge product tiles alternate light and dark canvases, framed by SF Pro Display headlines with negative letter-spacing and a single Action Blue (#0066cc) interactive color. UI chrome recedes so the product can speak — no decorative gradients, no shadows on chrome, only the one signature drop-shadow under product imagery resting on a surface."
-sourceUrl: "https://apple.com"
+name: Kino Dark
+description: "Interface escura, centrada no conteúdo, no estilo dos apps de TV da Apple. Fundo azul-acinzentado muito escuro, arte de ponta a ponta, texto sobre arte com contraste garantido por análise da imagem, botões em pílula e foco branco. A cor vem dos pôsteres e banners, não da moldura."
+reference: "NuvioTV (Android TV, Compose for TV)"
+appearance: dark-only
 
 colors:
-  primary: "#2997ff"
-  on-primary: "#ffffff"
-  background: "#ffffff"
-  surface: "#f5f5f7"
-  border: "#2997ff"
-  text: "#1d1d1f"
-  text-muted: "#000000"
-  accent: "#0066cc"
+  background: "#0E1015"
+  surface: "#1A1D24"          # cards, painéis, menus, modais, fundo elevado
+  surface-variant: "#282C35"  # campos, chips
+  divider: "#333333"
+  overlay: "rgba(0,0,0,0.85)"
+  player-overlay: "rgba(0,0,0,0.80)"
+  scrim: "rgba(0,0,0,0.62)"
+  image-scrim: "rgba(0,0,0,0.58)"
+  text: "#FFFFFF"
+  text-secondary: "#B3B3B3"
+  text-tertiary: "#808080"
+  text-disabled: "#4D4D4D"
+  accent: "#F5F5F5"           # tema padrão (White)
+  on-accent: "#111111"
+  focus-ring: "#FFFFFF"
+  focus-background: "#3A3A3C"
+  success: "#4CAF50"
+  error: "#CF6679"
+  warning: "#FFB74D"
+  info: "#29B6F6"
+  rating: "#FFD700"
+  badge-new-episode: "#1D4ED8"
+  badge-new-season: "#B45309"
+  badge-premiere: "#7C3AED"
+  brand-trakt: "#ED1C24"
+  brand-tmdb: "#01B4E4"
+  brand-imdb: "#F5C518"
 
 typography:
-  display:
-    fontFamily: "SF Pro Display, SF Pro Icons, Helvetica Neue, Helvetica, Arial, sans-serif"
-    fontSize: 40px
-    fontWeight: 600
-    lineHeight: 1.1
-  heading:
-    fontFamily: "SF Pro Display, SF Pro Icons, Helvetica Neue, Helvetica, Arial, sans-serif"
-    fontSize: 28px
-    fontWeight: 400
-    lineHeight: 1.14
-    letterSpacing: 0.196px
-  body:
-    fontFamily: "SF Pro Text, SF Pro Icons, Helvetica Neue, Helvetica, Arial, sans-serif"
-    fontSize: 12px
-    fontWeight: 600
-    lineHeight: 1.33
-    letterSpacing: -0.12px
+  fontFamily: "Inter, system-ui, sans-serif"   # DM Sans e Open Sans são opções do usuário
+  displayLarge:   { size: 48, weight: 700, line: 56, tracking: -0.96 }
+  displayMedium:  { size: 36, weight: 700, line: 44, tracking: -0.72 }
+  headlineLarge:  { size: 28, weight: 600, line: 36, tracking: -0.56 }
+  headlineMedium: { size: 24, weight: 600, line: 32, tracking: -0.36 }
+  titleLarge:     { size: 20, weight: 500, line: 28, tracking: -0.2 }
+  titleMedium:    { size: 16, weight: 500, line: 24, tracking: 0 }
+  titleSmall:     { size: 14, weight: 500, line: 20, tracking: 0 }
+  bodyLarge:      { size: 16, weight: 400, line: 24, tracking: 0 }
+  bodyMedium:     { size: 14, weight: 400, line: 20, tracking: 0 }
+  bodySmall:      { size: 12, weight: 400, line: 16, tracking: 0.1 }
+  labelLarge:     { size: 14, weight: 500, line: 20, tracking: 0 }
+  labelMedium:    { size: 12, weight: 500, line: 16, tracking: 0.1 }
+  labelSmall:     { size: 10, weight: 500, line: 14, tracking: 0.2 }
 
 spacing:
-  base: 2px
-  scale: [2, 4, 6, 8, 10, 12, 14, 18, 20, 22]
+  scale: { hairline: 1, xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48, huge: 56 }
+  screen: { horizontal: 48, vertical: 24 }
+  row: { startPadding: 52, itemGap: 12, rowGap: 24, headerBottom: 14 }
 
-radius:
-  sm: 5px
-  md: 980px
+radius: { xxs: 2, xs: 4, sm: 8, md: 12, lg: 14, xl: 16, xxl: 20, panel: 28, pill: 999 }
+
+stroke: { hairline: 1, focus: 2, progress: 4 }
+
+elevation: { card: 2, focused: 8, menu: 8, dialog: 12, overlay: 16 }
+
+sizes:
+  icon: { xs: 14, sm: 18, md: 22, lg: 28, xl: 36 }
+  button: { compact: 40, default: 52, large: 64, minWidth: 96 }
+  poster: { width: 126, height: 189 }
+  landscape: { width: 320, height: 180 }
+  continueWatching: { width: 288, height: 162 }
+  episode: { width: 320, height: 207 }
+  avatar: { sm: 34, md: 48, lg: 82, xl: 112, profile: 126, profileCompact: 104 }
 
 motion:
-  duration-fast: 20ms
-  duration-base: 200ms
-  duration-slow: 1000ms
-  easing: "cubic-bezier(0.4, 0, 0.6, 1)"
-
-breakpoints: [641px, 735px, 736px, 834px, 1069px, 1070px, 1441px]
+  duration: { quick: 125, fast: 180, medium: 350, overlay: 400, slow: 450, cardMorph: 420, heroSlide: 750, shimmer: 1200 }
+  easing:
+    standard: "cubic-bezier(0.4, 0, 0.2, 1)"
+    morph: "cubic-bezier(0.32, 0.72, 0, 1)"
+    emphasized: "cubic-bezier(0.2, 0, 0, 1)"
+  heroAutoAdvance: 10000
+  focusScale: 1.02
+  pressedScale: 0.98
 ---
 
-## Rationale
+Medidas em `dp`/`sp` da TV, numa tela lógica de **960 × 540**. A seção 8 diz como levar para desktop e mobile.
 
-Apple's design system reflects a premium, minimalist aesthetic centered on clarity and restraint. The measured tokens reveal a carefully calibrated approach: a bright, nearly-white background (#f5f5f7) paired with deep charcoal text (#1d1d1f) creates effortless readability while maintaining the brand's sophisticated, spacious feel. The primary interaction color—a vibrant, saturated blue (#2997ff)—serves as the sole chromatic accent in an otherwise neutral palette, ensuring CTAs and key elements command attention without visual noise. This high contrast between background and text, combined with generous spacing and refined typography, positions the site as aspirational yet accessible.
+## 1. Princípios
 
-The type system prioritizes hierarchical clarity through the proprietary SF Pro family (Display and Text variants), with display sizes reaching 56px at 600 weight and tighter letter-spacing. This creates commanding headlines that feel purposeful rather than aggressive. Body text remains modest at 12px with controlled line-height, reflecting Apple's philosophy that premium products need breathing room—dense, small text would undermine the luxury positioning. The consistent use of geometric sans-serif throughout eliminates visual friction.
+1. **O conteúdo dá a cor.** A moldura é neutra: branco, cinza e vidro escuro.
+2. **Texto sobre arte nunca fica solto.** Nos cards, a base da arte ganha desfoque progressivo e sombra no tom da própria imagem. No destaque, a sombra tem só a força que o contraste pede. Nunca se desfoca um rosto.
+3. **Foco é branco.** O item focado vira preenchimento branco com texto preto (botões e controles) ou ganha anel branco de 2 (cards).
+4. **Pílula e círculo** para todo botão de ação. Reproduzir é sempre pílula.
+5. **Sem caixa alta.** Nenhum texto em uppercase/all-caps.
+6. **A navegação sai do caminho.** Na TV, o rail só aparece quando é chamado. No desktop não há rail: o menu do topo fica sempre visível, sobre a arte.
 
-Spacing and structure follow a base-2 unit system, enabling pixel-perfect alignment and predictable rhythm across layouts. The breakpoint array (641, 735, 736, 834, 1069, 1070, 1441) suggests a mobile-first, viewport-responsive framework with specific attention to tablet and desktop thresholds. Combined with soft radius values (5–8px for UI, 980px for full-width shapes) and carefully measured shadows, every element feels composed and intentional. Motion is subtle—200ms base duration with a symmetric easing curve—reinforcing that interactions support rather than distract from content.
+## 2. Cor
 
-## 1. Visual Theme & Atmosphere
+| Uso | Valor |
+| --- | --- |
+| Fundo da tela | `#0E1015` |
+| Cards, painéis, menus, modais | `#1A1D24` |
+| Campos e chips | `#282C35` |
+| Texto principal / secundário / terciário | `#FFFFFF` / `#B3B3B3` / `#808080` |
+| Anel de foco | `#FFFFFF` |
+| Fundo de item de lista focado | `#3A3A3C` |
 
-The design conveys premium minimalism: vast whitespace, precise typography, and selective color use create an environment that feels both inviting and aspirational. The light color mode with near-white surfaces (#f5f5f7) suggests cleanliness and modernity. Deep shadows (rgba(0, 0, 0, 0.22) at 3px/5px/30px) add dimensionality without heaviness, lifting cards and elevated surfaces subtly above the background. This restraint—avoiding gradients, heavy textures, or saturated secondary colors—aligns with product-focused merchandising where the object itself, not the interface, should captivate.
+**Temas.** White é o padrão. Há também Crimson, Ocean, Violet, Emerald, Amber, Rose, temas de apoiador (Gold, Jade, Rose Gold, Arctic Blue, Graphite) e um personalizado. O tema troca o destaque, o anel de foco e o tom das superfícies. O modo AMOLED usa preto puro no fundo e, opcionalmente, nas superfícies.
 
-The atmosphere rewards focus. Dark text on light backgrounds ensures every word reads effortlessly, while the single-color accent system (blue for actions) trains users' eyes to navigate intuitively. Rounded corners (md: 8px) soften otherwise rigid layouts, humanizing the experience.
+**Telas de conta.** Fundo `#0E1015`, card `#1C1C1E`, campo `#2C2C2E`, texto secundário `#AEAEB2`, link `#2997FF`, preenchimento branco 18% (10% desabilitado), borda branca 12%.
 
-## 2. Color System
+**Fundo ambiente.** Na home e na página de detalhe, o fundo recebe as **cores** do banner como luz, sem nenhuma forma da imagem. Referência: `AmbientColors`.
 
-The palette is deliberately limited:
+- A imagem é dividida em 5 × 3 áreas; cada uma vira um ponto de luz puxado pelos pixels mais coloridos, com saturação × 1,6.
+- Cinzas e brancos ficam apagados, para não virarem manchas claras.
+- Intensidade 76% no topo, caindo para 32% na base. Ruído leve evita faixas no degradê.
+- Troca em 700 ms.
 
-- **Primary (#2997ff)**: A medium-to-bright blue, used for CTAs, links, and interactive states. This is the only chromatic element, ensuring maximum psychological impact for "Buy" and "Book a Demo" buttons.
-- **Background & Surface**: Near-white (#ffffff, #f5f5f7) with 2-pixel separation, enabling subtle depth cues—surface elements feel lifted without appearing disconnected.
-- **Text**: Dark charcoal (#1d1d1f) for primary content; pure black (#000000) marked as "muted" for secondary information, though the distinction is subtle.
-- **Accent & Border (#0066cc)**: A deeper blue reserved for borders and secondary actions, creating a tonal family that reads as deliberate rather than arbitrary.
+**Desfoque progressivo.** O raio cresce de zero até a borda (`BlurredArtwork`). Não se sobrepõe uma cópia toda desfocada à imagem nítida: isso mostra as duas ao mesmo tempo e fica com aspecto de fantasma. Nos cards: começa a 45% da altura, raio máximo de 5% da largura, sombra de até 78% no tom médio da imagem.
 
-This constraint forces rigorous prioritization: every use of blue is justified because it's the only color available. No secondary reds, greens, or warnings dilute the message.
+## 3. Tipografia
 
-## 3. Typography
+Inter em toda a interface. Os valores estão no topo do arquivo. Papéis:
 
-Three type styles establish hierarchy:
+| Papel | Estilo |
+| --- | --- |
+| Título de tela | headlineLarge, 700 |
+| Título de seção ou fileira | headlineMedium |
+| Título de card | titleMedium |
+| Corpo | bodyLarge / bodyMedium |
+| Metadados | labelMedium |
+| Botão | labelLarge, 600 |
+| Selo | labelSmall, 600 |
 
-**Display (56px, 600 weight, -0.28px letter-spacing):** Reserved for hero headlines and primary marketing messages. The negative tracking tightens the letterforms slightly, increasing visual weight and modernity.
+Títulos grandes usam tracking negativo; textos pequenos, levemente positivo. Se o título tem logo (clearlogo), no destaque e nos detalhes a logo substitui o texto; o texto é o fallback quando ela falta ou falha.
 
-**Heading (40px, 600 weight, 1.1 line-height):** Section headers and category titles. Still bold and commanding, but with relaxed line-height (1.1 vs 1.07) for improved scannability across multiple lines.
+## 4. Navegação
 
-**Body (12px, 600 weight, -0.12px letter-spacing):** UI labels, descriptions, and product details. At 12px, this remains readable on modern screens; the 600 weight and slight negative tracking maintain the premium feel even at small sizes. Line-height of 1.33 provides comfortable reading rhythm.
+### Menu do topo (desktop)
 
-All typefaces fall back through SF Pro (Apple's system font) → Helvetica Neue → standard sans-serifs, ensuring consistency across platforms and graceful degradation. The consistent 600 weight across all styles (no 400 or 700 variants measured) suggests a deliberate choice: everything is slightly bolder than default, reinforcing confidence and clarity.
+É a única navegação do desktop. **Fica sempre visível, em qualquer posição do scroll**, e não existe rail lateral.
 
-## 4. Components & Patterns
+- Ordem: **Início | Pesquisar | Hubs | avatar do usuário**.
+- **Hubs** abre um painel com os serviços de streaming, cada um com seu logo.
+- O **avatar** abre o menu de contexto com Descobrir, Biblioteca, Calendário, Configurações e Trocar de perfil.
+- Mesmo desenho da barra superior abaixo: altura 72, gradiente do fundo (90% → 0%) e cápsula de vidro a 85%. É esse conjunto que garante a leitura sobre um banner claro.
+- Hover e foco do teclado têm o mesmo tratamento da TV: preenchimento claro com texto preto.
+- O botão "‹ Início" sobre o destaque não existe no desktop.
 
-Based on the heading and CTA inventory, the site likely features:
+### Rail lateral (só TV)
 
-- **Navigation**: Top-level categories (Shop, Explore Mac) with persistent access to CTAs (Buy, Book a Demo).
-- **Product cards**: Likely using the `card` shadow, rounded corners (md: 8px), and surface background to differentiate from the page background.
-- **Buttons**: Primary CTAs use the primary blue (#2997ff) on white/surface backgrounds; secondary buttons likely invert to white text on blue, or use the border color (#0066cc) for tertiary actions.
-- **Hero sections**: Display typography (56px) anchors full-width hero images or video backgrounds, with body-sized CTAs beneath.
-- **Product galleries**: Likely grid layouts using spacing scale values (multiples of 2px) to maintain rhythm.
+- Largura 56. Fica fora da tela e desliza para dentro em 180 ms quando recebe foco.
+- Conteúdo centralizado na vertical: Início, Pesquisar, Descobrir, Biblioteca, menu ⊞ (abre os hubs sem perder o scroll), avatar.
+- Botões circulares de 40, ícone 22, avatar 28, espaço 12, escala 1,1 no foco.
+- Atrás, gradiente horizontal do fundo (100% → 90% → 0%) com 2,5 vezes a largura do rail.
+- Sempre entra no destino atual.
 
-The absence of measured data for form states, badges, or modals suggests these are minimal or conditionally rendered (e.g., forms appear on "Book a Demo," not on the homepage).
+### Barra superior (hubs)
 
-## 5. Spacing & Layout
+- Altura 72, com gradiente do fundo (90% → 0%).
+- Cápsula de vidro `#1A1D24` a 85%, borda branca 12%, padding 4, abas com espaço 2.
+- Aba: altura 36, pílula. Ociosa `#D1D1D6`; selecionada branco 18%; focada `#E5E5EA` com texto preto, escala 1,1 e borda branca 2.
+- Hubs de streaming aparecem como abas com o logo, em branco ou cinza.
+- Na TV, não aparece sobre o destaque da home: lá o menu é aberto pelo ⊞ do rail. No desktop, aparece sempre.
 
-Spacing adheres to a base-2 unit system: [2, 4, 6, 8, 10, 12, 14, 18, 20, 22px]. This allows granular control—odd-numbered increments (e.g., 10px, 14px) prevent awkward gaps while even multiples (8px, 16px implied by 8+8) create predictable rhythm. Larger jumps (18px, 20px, 22px) likely separate major sections.
+### Menu do avatar
 
-The seven breakpoints (641, 735, 736, 834, 1069, 1070, 1441) suggest:
-- **Mobile**: < 641px (portrait phones)
-- **Small tablet**: 641–735px
-- **Large tablet**: 736–834px  
-- **Desktop**: 1070–1441px  
-- **Large desktop**: > 1441px
+Largura 220, raio 20, fundo `#1A1D24` a 95%, borda branca 12%, padding 6. Linhas com raio 14, ícone 18, padding 14 × 10, escala 1,03. Trocar de perfil fica aqui.
 
-Doubling breakpoints (735/736, 1069/1070) likely accommodate edge cases where specific viewport widths require dual strategies. The large gap from 834 to 1069 indicates content expands or shifts fundamentally at desktop.
+## 5. Componentes
 
-Layout likely uses flexbox or CSS Grid with spacing variables—e.g., a product card might have `gap: 12px` (spacing[5]) internally, while sections are separated by `margin-bottom: 20px` or `40px` (spacing[8] × 2).
+### Destaque da home (estilo Apple TV)
 
-Radius values (sm: 5px, md: 8px, lg: 980px) suggest:
-- **5px**: Minor UI elements (inputs, small buttons)
-- **8px**: Cards, modals, standard containers
-- **980px**: Near-full-circle on large hero shapes or full-width rounded containers (e.g., a 1960px container would appear nearly pill-shaped)
+O banner ocupa a **tela inteira**, por trás das fileiras, nítido de lado a lado. Referência: `HeroArtwork`.
 
-## 6. Motion & Interaction
+- **Sem desfoque nas laterais.** O desfoque só começa a 76% da altura e termina atrás das fileiras.
+- **Posição dinâmica.** O app mede detalhes e rostos na área do texto e empurra o banner de 0 a 25% para a direita quando há algo importante ali. A borda esquerda se dissolve nas cores do fundo em 24% da largura.
+- **Contraste dinâmico.** Os pixels mais claros atrás do texto definem a sombra (30% a 88%), mirando contraste de 7:1 com o branco. A sombra é uma elipse no canto, no tom do banner.
 
-Motion is purposeful and brief:
+De cima para baixo:
 
-- **Fast (20ms)**: Immediate feedback for micro-interactions (hover states, checkbox toggles). 20ms is barely perceptible but registers psychologically as "instant."
-- **Base (200ms)**: Standard transitions for button states, CTA color changes, or section reveals. This aligns with iOS standards and feels neither sluggish nor jarring.
-- **Slow (400ms)**: Longer animations for hero section reveals, carousel transitions, or modal entrances—drawing attention without feeling labored.
+- **Pílula "‹ Início"** no canto superior esquerdo (margem 16 / 26): círculo de 24 com ícone de casa 15, fundo preto 30%.
+- **Bloco de texto** no canto inferior esquerdo (margem 52 / 34, alinhado às fileiras):
+  - Logo numa caixa de 230 × 96, alinhada embaixo à esquerda.
+  - Linha de fatos (12 sp, branco): selo circular de 20 da plataforma, "Filme" ou "Programa de TV", até dois gêneros separados por "·", classificação indicativa em caixa com borda (9 sp, 700, raio 3).
+  - Sinopse: 12 sp, branco 66%, 2 linhas, largura máxima 280.
+  - Posição no Top 10, em negrito, só quando o título está no ranking.
+  - Ações (espaço 10): Reproduzir (pílula 134 × 34), biblioteca (+ / ✓), informações, e uma seta ">" sem fundo. Redondos de 32, ícone 19. Focado: branco com ícone preto.
+- **Pontos de página** dentro de uma cápsula preta 45%, centralizados embaixo. Ativo 18 × 6 branco; demais 6 × 6 branco 28%.
 
-All motion uses a symmetric easing curve (cubic-bezier(0.4, 0, 0.6, 1)), which is neither ease-in nor ease-out but balanced: starts brisk, peaks at mid-point, and decelerates smoothly. This creates a natural, organic feel—like acceleration and deceleration in the physical world—and avoids the "bouncy" or "sluggish" sensations of overly aggressive curves.
+Comportamento: esquerda e direita andam entre os botões; na seta, direita avança o slide; em Reproduzir, esquerda volta o slide e, no primeiro, abre o rail (só na TV). Avança sozinho a cada 10 s.
 
-Interactions likely follow these patterns:
-- **Button hover**: Background or text color shifts via 200ms transition.
-- **CTA appearance**: CTAs may fade in or slide into view at 400ms when sections load.
-- **Carousel/gallery**: Scroll animations use 200–400ms depending on distance.
+Transição: o próximo slide entra pelo lado (750 ms, curva morph), o atual sai a um quarto da velocidade e vai a 30% de opacidade. O texto entra 260 ms depois, subindo um oitavo da altura. Com "Reduzir animações", só um fade de 250 ms.
 
-The absence of spring animations or custom easings suggests a preference for restraint—motion supports navigation and feedback, not spectacle.
+### Destaque de hub
 
-## Accessibility
+Arte com gradiente do fundo (95% → 55%), coluna de texto com 46% da largura à esquerda, botão pílula branco 18% (padding 28 × 10, ícone 20), pontos no canto inferior direito. Só o botão de play; esquerda e direita navegam no carrossel.
 
-### Contrast Ratios
+### Pôster e card paisagem
 
-**Primary text (#1d1d1f) on background (#ffffff):**
-- #1d1d1f: RGB(29, 29, 31), luminance ≈ 0.033
-- #ffffff: RGB(255, 255, 255), luminance = 1.0
-- **Contrast ≈ 29.5:1** — exceeds WCAG AAA (7:1) by a large margin. Excellent for all text sizes and users with low vision.
+- Pôster 126 × 189 (2:3), raio 12. Paisagem 16:9. Raio e tamanho são ajustáveis pelo usuário.
+- Foco: anel branco 2, escala 1,02.
+- Rótulo no card paisagem: nome do título em texto (titleMedium, até 2 linhas, 85% da largura), canto inferior esquerdo, sobre gradiente preto até 85%. Miniaturas de catálogo não usam a logo, nem quando crescem; a logo fica no destaque.
 
-**Primary CTA text (#ffffff) on primary blue (#2997ff):**
-- #ffffff: luminance = 1.0
-- #2997ff: RGB(41, 151, 255), luminance ≈ 0.413
-- **Contrast ≈ 2.4:1** — below WCAG AA (4.5:1) for standard text.
+### Card focado que se expande
 
-**Issue**: White text on the primary blue (#2997ff) button fails AA contrast at body text sizes. **Recommendation**: Either darken the blue to ~#0052cc for 5.5:1 contrast, or use dark text on the blue background. If white text is retained, reserve it for large (18px+) bold labels only, and test with colorblind users.
+O item focado cresce na própria fileira, sem popup.
 
-**Secondary interactions (text #1d1d1f on surface #f5f5f7):**
-- #1d1d1f: luminance ≈ 0.033
-- #f5f5f7: RGB(245, 245, 247), luminance ≈ 0.979
-- **Contrast ≈ 28.7:1** — excellent, well above AAA.
+- Card paisagem: 1,5× na largura e na altura. A proporção 16:9 não muda, então mostra a mesma imagem da miniatura, inteira, sem cortar rostos.
+- Card retrato: mantém a altura e vira 16:9.
+- Crescimento em 420 ms com a curva morph.
+- A fileira abre espaço para o card e mantém a altura enquanto o foco estiver nela: andar para o lado não move as fileiras de baixo. Os vizinhos ficam centralizados na altura.
+- Na TV, a fileira abre em 260 ms ao receber o foco, e o card que perde o foco encolhe em 180 ms.
+- A informação aparece 180 ms depois, em 280 ms, subindo 10.
+- Desfoque progressivo de card (seção 2).
+- Padding 12 × 10, espaço 4. A sinopse só entra no card retrato, com 170 de altura ou mais; no paisagem cobriria os rostos.
+- Com "Reduzir animações": largura sem animação e fade de 150 ms.
 
-### Minimum Requirements
+### Fileira Top 10
 
-- **Touch targets**: All buttons and interactive elements (Buy, Book a Demo, product links) should be at least 44×44px. Given the body font is 12px and buttons use 600 weight, a button with 12px text plus padding (min 16px vertical, 20px horizontal) easily meets this. Verify in component specs.
-- **Focus indicators**: Interactive elements require a visible focus state:
-  - Outline: 2px solid #0066cc (accent color) or #2997ff (primary)
-  - Offset: 2px outside the element's border
-  - Example: A button with `outline: 2px solid #0066cc; outline-offset: 2px` ensures keyboard users see where they are.
-  - Ensure focus color contrast against background (accent #0066cc on white = ~13:1, acceptable).
+Número atrás da borda esquerda do card: 96 sp, peso 900, só contorno (4 px), branco 55%, tracking −6. O card recua 44 (1 a 9) ou 88 (10).
 
-- **Color alone should not convey information**: CTA buttons use blue, but labels or icons should also distinguish primary from secondary actions. For example, "Buy" (primary) and "Learn More" (secondary) should differ in size, weight, or style—not color alone.
+### Card "Continuar assistindo"
 
-- **Motion**: The 200–400ms transitions are accessible. Provide a `prefers-reduced-motion` media query that sets all durations to 0ms or 100ms for users with vestibular disorders.
+> Conferido na TV com um filme. A cena do episódio ainda não foi conferida na tela.
+
+- Cena do episódio, 16:9. Filmes, ou episódios sem imagem, usam a arte do título. A opção "usar imagem do episódio" desliga a cena.
+- Desfoque progressivo de card (seção 2).
+- Nome do título em texto, logo acima da barra inferior: `titleMedium` em negrito, branco, até 2 linhas, 85% da largura. Sem logo.
+- Barra inferior (padding 10 × 8, espaço 6): ▶ 14, cápsula de progresso 30 × 4, legenda "S1, E1 · 42m" (11 sp, branco 82%), "•••" 16.
+- O progresso mostra no mínimo 14%, para continuar visível.
+
+### Card de episódio
+
+- 320 × 207, raio 16.
+- **Número** no canto superior esquerdo, em selo branco com texto preto.
+- **Título** embaixo, sobre o desfoque progressivo de card (seção 2).
+- Sem sinopse na lista.
+- Assistido: marcador no canto superior direito. Indisponível: selo marrom `#5D4037` a 80%.
+
+### Botões
+
+| Tipo | Forma | Ocioso | Focado |
+| --- | --- | --- | --- |
+| Reproduzir (detalhe) | pílula, altura 48 | branco, texto preto | igual, com anel 2; sem escala |
+| Ícone (detalhe) | círculo 48, ícone 22 | superfície | anel 2 |
+| Primário (perfil, conta) | pílula, mín. 46 | branco 18–24% | branco, texto preto |
+| Secundário | pílula | branco 10% ou transparente com borda 12% | branco, texto preto |
+| Destrutivo | pílula | texto `#FF6961` | texto `#C62828` |
+
+Botões lado a lado têm a mesma altura. Quando não há fonte disponível, Reproduzir vira **"Configurar"**, com ícone de engrenagem, e leva aos addons e plugins; não existe botão "indisponível".
+
+### Abas e filtros
+
+Abas em pílula (ex.: Todos, Filmes, Séries), texto labelLarge, padding 16 × 4. A mesma aparência em filmografia, elenco, avaliações, semelhantes e trailers. Abas de temporada: raio 20, padding 20 × 10, borda branca 25% quando selecionada e anel no foco.
+
+### Selos
+
+Altura 20, raio 4. Classificação indicativa colorida por faixa nas telas de detalhe; no destaque, caixa com borda.
+
+### Diálogos e painéis
+
+- Diálogo: largura 520 (máximo 720), padding 24, raio 16, borda `#333333`.
+- Painel lateral: máximo 420, raio 20. No player, 360.
+
+### Chips
+
+Altura 32, pílula.
+
+### Carregamento
+
+Esqueletos com raio 10 e shimmer de 1200 ms (alfa 8% → 18%). Na reprodução, tela com o banner e a logo.
+
+## 6. Telas
+
+### Home
+
+Destaque em carrossel em cima; "Continuar assistindo" é a primeira fileira. Ao descer, o destaque sobe e sai (520 ms) e a fileira focada fica centralizada. Fileiras começam a 52 da borda.
+
+### Detalhe de filme ou série
+
+- Banner inteiro no canto superior direito, com 74% da largura, em 16:9, dissolvendo para o texto (transparente → opaco em 40%) e para baixo (a partir de 60%).
+- Fundo com as cores do banner, como na home.
+- Coluna de texto à esquerda, margem 48; **sinopse limitada a 34% da largura** e 4 linhas, abrindo o texto completo ao selecionar.
+- Ordem: logo, ações, direção ou roteiro, avaliações, sinopse, metadados.
+- Trailer é opcional e nunca é um segundo botão de play.
+
+### Pessoa (ator, direção, produção)
+
+Cabeçalho com foto 160 × 240 (raio 16), nome e biografia; degradê do tom de destaque na lateral (26% → 0% até 60% da largura). Filmografia em **grade**: 6 colunas de pôster ou 4 de paisagem, espaço 12, margem 48. Só títulos já lançados.
+
+### Perfis
+
+Título 40 sp, subtítulo 17 sp branco 70%. Avatares circulares de 126 (104 compacto); foco com anel branco e escala 1,1 em mola sem quique. Nome 18 sp (16 compacto), branco focado e 65% ocioso. Avatar sempre é uma das imagens do app; a azul é o padrão.
+
+### Entrar
+
+Card central (máximo 780, raio 28, padding 28), QR de 168 sobre branco com raio 16, ações **empilhadas** em coluna de 300. Pouco texto.
+
+### Onboarding de fontes
+
+Sem escolha "essencial ou avançado". Sem nada configurado, vai direto para "o que você quer adicionar?": addon antes de plugin, cada um explicado em linguagem simples. Cards de 300, raio 20, padding 24, ícone 36, espaço 32, escala 1,05. "Atualizar" é um botão com ícone à esquerda de "Continuar".
+
+O layout Moderno é o padrão, sem tela de escolha.
+
+### Player
+
+- Gradientes em cima (150) e embaixo (200, preto até 80%). Padding 32 × 24.
+- Título; **ano e duração na mesma linha**, acima da barra de progresso.
+- Barra de progresso com a cor de destaque, buffer e marcas de capítulo.
+- Uma linha de controles:
+  - **Esquerda:** transporte.
+  - **Centro:** até 3 atalhos de idioma ("Áudio original", "Dublado em português", "Legendas em inglês"), conforme preferências e faixas disponíveis. Só aparecem com 2 ou mais opções. Chip de 32: branco 10%, selecionado 32%, focado branco.
+  - **Direita:** ações. Se todas cabem, ficam expostas; senão, as secundárias (velocidade, proporção, trocar player, player externo, informações, reportar) vão para "…".
+- Botão: círculo de 32, a mesma altura dos atalhos, ícone 18, sem escala. Focado vira **pílula branca** com o rótulo ao lado, na mesma altura.
+- **Volume (só desktop):** um botão no fim da fila abre um popover vertical de 44 de largura, opaco, com trilho branco de 120 e o botão de mudo embaixo. Sem gradiente. Fecha com Esc, clique fora ou quando os controles somem.
+- Autoplay por padrão, dublado quando houver. Não há tela de escolha de fonte antes de tocar.
+
+### Configurações
+
+Trilho de seções (260) e área de conteúdo; linhas de no mínimo 62, raio 10–12, foco com branco 10%. Ícone 18.
+
+## 7. Movimento e acessibilidade
+
+- Foco: 180 ms na curva padrão, ou mola sem quique.
+- Troca de conteúdo: 350–450 ms.
+- Só o que ajuda a entender a mudança se move.
+- "Reduzir animações" (configuração de layout, na TV e no desktop) troca deslizes e morphs por fades curtos ou corte seco. Vem desligado por padrão, ou seja, as animações completas ficam ativas.
+- **Assistir em grupo não existe no Kino**, nem na TV nem no desktop: o servidor não tem as tabelas.
+- Estado nunca é só cor: foco muda preenchimento ou anel, e a página ativa do carrossel muda de formato.
+- Todo botão só de ícone tem rótulo acessível.
+
+## 8. Levando para desktop e mobile
+
+A TV é a referência visual. O que muda é a entrada e a escala.
+
+| Na TV | No desktop | No mobile |
+| --- | --- | --- |
+| Foco por D-pad | hover com o mesmo tratamento; anel branco para teclado | pressionado com escala 0,98 |
+| Rail escondido | sem rail: menu do topo sempre visível (Início, Pesquisar, Hubs, avatar) | barra inferior em cápsula de vidro |
+| Esquerda/direita no destaque | setas ao passar o mouse, clique nos pontos, teclado | arrastar |
+| Card expande no foco | expande no hover, após um pequeno atraso | toque abre o detalhe |
+| Margem 48 | 24–32 | 20 |
+| Alvo mínimo 40 | 32 | 44 |
+
+Breakpoints: mobile abaixo de 768, tablet de 768 a 1023, desktop a partir de 1024. Em janelas largas, a sinopse continua limitada a cerca de um terço e a grade de filmografia ganha colunas em vez de aumentar os cards. Em janelas baixas, reduza tipografia e altura do destaque antes de criar scroll.
 
 <!-- END DESIGN SYSTEM -->

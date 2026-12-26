@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,31 +37,23 @@ internal class HeroArtwork(val sample: ArtworkSample, val dominant: Color?, blur
     var blurred by mutableStateOf(blur)
 }
 
-internal suspend fun prepareHeroArtwork(image: coil3.Image, cinematic: Boolean): HeroArtwork? =
+internal suspend fun prepareHeroArtwork(image: coil3.Image, cinematic: Boolean, background: Color): HeroArtwork? =
     withContext(Dispatchers.Default) {
         runCatching {
             val sample = sampleArtwork(image) ?: return@withContext null
             val palette = Palette.from(sample.bitmap, scale = false).generate()
-            val blur = if (cinematic) prepareArtworkBackdrop(sample.image) else null
+            val blur = if (cinematic) prepareArtworkBackdrop(sample.image, background) else null
             HeroArtwork(sample, palette.dominantSwatch?.rgb?.let { Color(it) }, blur)
         }.getOrNull()
     }
 
 @Composable
 internal fun CinematicBackground(
-    listState: LazyListState,
     image: ImageBitmap?,
     next: ImageBitmap? = null,
     progress: () -> Float = { 0f },
 ) {
-    val backdrop = Modifier.fillMaxSize().drawWithContent {
-        if (!listState.canScrollBackward) {
-            clipRect(top = size.height * ArtworkFadeStart) { this@drawWithContent.drawContent() }
-        } else {
-            drawContent()
-        }
-    }
-    Box(backdrop) {
+    Box(Modifier.fillMaxSize()) {
         (image ?: next)?.let {
             Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }

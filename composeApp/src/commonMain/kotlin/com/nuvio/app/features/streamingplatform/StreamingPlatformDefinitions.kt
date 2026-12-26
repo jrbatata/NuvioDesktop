@@ -11,8 +11,7 @@ enum class StreamingPlatformId(val routeSlug: String) {
     HboMax("hbo-max"),
     Netflix("netflix"),
     PrimeVideo("prime-video"),
-    ParamountPlus("paramount-plus"),
-    Telecine("telecine"),
+    AppleTv("apple-tv"),
     ;
 
     companion object {
@@ -29,11 +28,23 @@ data class StreamingPlatformDefinition(
     val brandColor: Color,
     /** Lowercase tokens matched against addon/catalog titles on the home feed. */
     val addonKeywords: Set<String>,
-)
+    /** Older ids TMDB still returns for the same service. */
+    val alternateWatchProviderIds: Set<Int> = emptySet(),
+) {
+    val watchProviderIds: Set<Int> get() = alternateWatchProviderIds + tmdbWatchProviderId
+}
 
 internal const val STREAMING_PLATFORM_DEFAULT_WATCH_REGION = "BR"
 
 val StreamingPlatformCatalog: List<StreamingPlatformDefinition> = listOf(
+    StreamingPlatformDefinition(
+        id = StreamingPlatformId.Netflix,
+        displayName = "Netflix",
+        shortLabel = "N",
+        tmdbWatchProviderId = 8,
+        brandColor = Color(0xFFE50914),
+        addonKeywords = setOf("netflix"),
+    ),
     StreamingPlatformDefinition(
         id = StreamingPlatformId.DisneyPlus,
         displayName = "Disney+",
@@ -46,17 +57,10 @@ val StreamingPlatformCatalog: List<StreamingPlatformDefinition> = listOf(
         id = StreamingPlatformId.HboMax,
         displayName = "HBO Max",
         shortLabel = "HBO",
-        tmdbWatchProviderId = 384,
+        tmdbWatchProviderId = 1899,
+        alternateWatchProviderIds = setOf(384),
         brandColor = Color(0xFF5822B4),
         addonKeywords = setOf("hbo", "hbo max", "max"),
-    ),
-    StreamingPlatformDefinition(
-        id = StreamingPlatformId.Netflix,
-        displayName = "Netflix",
-        shortLabel = "N",
-        tmdbWatchProviderId = 8,
-        brandColor = Color(0xFFE50914),
-        addonKeywords = setOf("netflix"),
     ),
     StreamingPlatformDefinition(
         id = StreamingPlatformId.PrimeVideo,
@@ -67,20 +71,12 @@ val StreamingPlatformCatalog: List<StreamingPlatformDefinition> = listOf(
         addonKeywords = setOf("prime", "amazon", "prime video"),
     ),
     StreamingPlatformDefinition(
-        id = StreamingPlatformId.ParamountPlus,
-        displayName = "Paramount+",
-        shortLabel = "P+",
-        tmdbWatchProviderId = 531,
-        brandColor = Color(0xFF0064FF),
-        addonKeywords = setOf("paramount", "paramount+"),
-    ),
-    StreamingPlatformDefinition(
-        id = StreamingPlatformId.Telecine,
-        displayName = "Telecine",
-        shortLabel = "TC",
-        tmdbWatchProviderId = 227,
+        id = StreamingPlatformId.AppleTv,
+        displayName = "Apple TV+",
+        shortLabel = "TV+",
+        tmdbWatchProviderId = 350,
         brandColor = Color(0xFF1A1A1A),
-        addonKeywords = setOf("telecine"),
+        addonKeywords = setOf("apple tv", "apple tv+", "appletv", "apple"),
     ),
 )
 

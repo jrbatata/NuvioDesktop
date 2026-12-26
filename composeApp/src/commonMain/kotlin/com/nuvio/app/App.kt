@@ -120,7 +120,6 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
     val amoledEnabled by remember {
         ThemeSettingsRepository.amoledEnabled
     }.collectAsStateWithLifecycle()
-
     val customThemeColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
     val posterCardStyleUiState by remember {
         PosterCardStyleRepository.ensureLoaded()

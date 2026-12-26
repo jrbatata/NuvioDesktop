@@ -1,5 +1,16 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import com.nuvio.app.features.home.components.CARD_MORPH_MS
+import com.nuvio.app.features.home.components.CardMorphEasing
+import com.nuvio.app.features.home.components.LocalPosterExpandsInRow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -19,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListState
@@ -81,6 +91,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import com.nuvio.app.controller.rememberIsControllerNavigationActive
 import com.nuvio.app.isDesktop
@@ -135,6 +147,8 @@ fun <T> NuvioShelfSection(
     com.nuvio.app.controller.ProvideControllerRowLazyListState(state) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.nuvio.app.controller.LocalControllerGroupKey provides shelfGroupKey,
+            LocalPosterExpandsInRow provides true,
+            LocalShelfGrowth provides remember { ShelfGrowth() }.takeIf { isDesktop },
         ) {
             Column(
                 modifier = modifier.fillMaxWidth(),
@@ -617,13 +631,16 @@ fun NuvioPosterCard(
     shape: NuvioPosterShape = NuvioPosterShape.Poster,
     detailLine: String? = null,
     showTitleBelow: Boolean = true,
-    bottomLeftLogoUrl: String? = null,
     bottomLeftText: String? = null,
     isWatched: Boolean = false,
     isInLibrary: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     hoverInteractionSource: MutableInteractionSource? = null,
+    focusId: String? = null,
+    /** While true, a landscape card grows both ways and others widen to 16:9, showing [expandedContent]. */
+    expanded: Boolean = false,
+    expandedContent: (@Composable BoxScope.(cardHeight: Dp) -> Unit)? = null,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val tokens = MaterialTheme.nuvio
@@ -632,26 +649,56 @@ fun NuvioPosterCard(
     val cardShape = remember(posterCardStyle.cornerRadiusDp) {
         RoundedCornerShape(posterCardStyle.cornerRadiusDp.dp)
     }
-    val catalogLogoOverlaySize = catalogLogoOverlaySize(
-        basePosterWidthDp = effectiveBasePosterWidthDp,
-        shape = shape,
-    )
     val shouldShowTitleBelow = showTitleBelow && !posterCardStyle.hideLabelsEnabled
+    val cardHeight = cardWidth / shape.aspectRatio
+    val growsInHeight = shape == NuvioPosterShape.Landscape && expandedContent != null
+    val shownWidth = if (expandedContent == null) {
+        cardWidth
+    } else {
+        animateDpAsState(
+            targetValue = when {
+                !expanded -> cardWidth
+                growsInHeight -> cardWidth * LANDSCAPE_EXPAND_SCALE
+                else -> maxOf(cardWidth, cardHeight * (16f / 9f))
+            },
+            animationSpec = if (posterCardStyle.reduceAnimations) snap() else tween(CARD_MORPH_MS, easing = CardMorphEasing),
+            label = "poster_card_width",
+        ).value
+    }
+    val shownHeight = if (growsInHeight) cardHeight * (shownWidth / cardWidth) else cardHeight
+
+    val growth = LocalShelfGrowth.current
+    val restingHeight = remember { intArrayOf(0) }
+    if (growsInHeight && growth != null) {
+        val density = LocalDensity.current
+        val card = remember { Any() }
+        LaunchedEffect(growth, expanded) {
+            if (expanded) {
+                val added = with(density) { (cardHeight * (LANDSCAPE_EXPAND_SCALE - 1f)).roundToPx() }
+                growth.open(card, restingHeight[0], restingHeight[0] + added)
+            } else {
+                growth.close(card)
+            }
+        }
+        DisposableEffect(growth) { onDispose { growth.close(card) } }
+    }
 
     Column(
         modifier = Modifier
+            .onSizeChanged { if (!expanded && shownWidth == cardWidth) restingHeight[0] = it.height }
             .desktopPosterHoverScale(
                 interactionSource = hoverInteractionSource ?: remember { MutableInteractionSource() },
                 attachHoverable = hoverInteractionSource == null,
+                raised = !expanded,
             )
             .then(modifier)
-            .width(cardWidth),
+            .width(shownWidth),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(shape.aspectRatio)
+                .height(shownHeight)
                 // Compose focus is used on Compose-driven routes (details rails), where the spatial
                 // engine defers navigation. The border must be applied *before* the clickable so it
                 // can observe the focus target that clickable creates.
@@ -664,6 +711,7 @@ fun NuvioPosterCard(
                     zoomImageUrl = imageUrl,
                     zoomCornerRadius = posterCardStyle.cornerRadiusDp.dp,
                     hoverScaleEnabled = false,
+                    focusId = focusId,
                 )
                 .clip(cardShape)
                 .background(tokens.colors.surface)
@@ -709,7 +757,7 @@ fun NuvioPosterCard(
                 )
             }
 
-            if (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank()) {
+            if (!expanded && !bottomLeftText.isNullOrBlank()) {
                 // Gradient scrim for readability — matching NuvioTV Modern Home style
                 Box(
                     modifier = Modifier
@@ -725,30 +773,29 @@ fun NuvioPosterCard(
                             onDrawBehind { drawRect(gradient) }
                         }
                 )
-                Box(
+                Text(
+                    text = bottomLeftText,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = NuvioTokens.Space.s10, vertical = NuvioTokens.Space.s10),
+                        .fillMaxWidth(0.85f)
+                        .padding(NuvioTokens.Space.s10),
+                )
+            }
+
+            if (expandedContent != null) {
+                val fadeMs = if (posterCardStyle.reduceAnimations) 150 else CARD_MORPH_MS
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = expanded,
+                    modifier = Modifier.matchParentSize(),
+                    enter = fadeIn(tween(fadeMs, easing = CardMorphEasing)),
+                    exit = fadeOut(tween(fadeMs, easing = CardMorphEasing)),
                 ) {
-                    if (!bottomLeftLogoUrl.isNullOrBlank()) {
-                        NuvioAsyncImage(
-                            model = bottomLeftLogoUrl,
-                            contentDescription = stringResource(Res.string.poster_logo_content_description, title),
-                            modifier = Modifier
-                                .width(catalogLogoOverlaySize.width)
-                                .height(catalogLogoOverlaySize.height),
-                            contentScale = ContentScale.Fit,
-                            alignment = Alignment.CenterStart,
-                        )
-                    } else {
-                        Text(
-                            text = bottomLeftText.orEmpty(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = tokens.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = catalogLogoOverlaySize.textMaxWidth),
-                        )
+                    Box(Modifier.fillMaxSize()) {
+                        expandedContent(if (growsInHeight) cardHeight * LANDSCAPE_EXPAND_SCALE else cardHeight)
                     }
                 }
             }
@@ -917,32 +964,6 @@ private val NuvioPosterShape.aspectRatio: Float
         NuvioPosterShape.Landscape -> PosterLandscapeAspectRatio
     }
 
-private data class CatalogLogoOverlaySize(
-    val width: Dp,
-    val height: Dp,
-    val textMaxWidth: Dp,
-)
-
-private fun catalogLogoOverlaySize(
-    basePosterWidthDp: Int,
-    shape: NuvioPosterShape,
-): CatalogLogoOverlaySize =
-    if (shape == NuvioPosterShape.Landscape) {
-        when {
-            basePosterWidthDp <= 108 -> CatalogLogoOverlaySize(width = 92.dp, height = 24.dp, textMaxWidth = 120.dp)
-            basePosterWidthDp <= 120 -> CatalogLogoOverlaySize(width = 104.dp, height = 28.dp, textMaxWidth = 132.dp)
-            basePosterWidthDp <= 132 -> CatalogLogoOverlaySize(width = 116.dp, height = 30.dp, textMaxWidth = 144.dp)
-            else -> CatalogLogoOverlaySize(width = 128.dp, height = 34.dp, textMaxWidth = 156.dp)
-        }
-    } else {
-        when {
-            basePosterWidthDp <= 108 -> CatalogLogoOverlaySize(width = 72.dp, height = 18.dp, textMaxWidth = 92.dp)
-            basePosterWidthDp <= 120 -> CatalogLogoOverlaySize(width = 80.dp, height = 20.dp, textMaxWidth = 104.dp)
-            basePosterWidthDp <= 132 -> CatalogLogoOverlaySize(width = 88.dp, height = 22.dp, textMaxWidth = 112.dp)
-            else -> CatalogLogoOverlaySize(width = 96.dp, height = 24.dp, textMaxWidth = 124.dp)
-        }
-    }
-
 private fun NuvioPosterShape.cardWidth(basePosterWidthDp: Int): Dp =
     when (this) {
         NuvioPosterShape.Poster -> basePosterWidthDp.dp
@@ -954,6 +975,8 @@ internal fun Modifier.desktopPosterHoverScale(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     attachHoverable: Boolean = true,
+    /** False once the card has grown, which already sets it apart. */
+    raised: Boolean = true,
 ): Modifier {
     if (!enabled || !isDesktop) return this
 
@@ -969,9 +992,10 @@ internal fun Modifier.desktopPosterHoverScale(
     }
 
     val scaleAnim = remember(interactionSource) { Animatable(1f) }
-    LaunchedEffect(hovered) {
+    val reduceAnimations = rememberPosterCardStyleUiState().reduceAnimations
+    LaunchedEffect(hovered, raised, reduceAnimations) {
         scaleAnim.animateTo(
-            targetValue = if (hovered) DesktopPosterHoverScale else 1f,
+            targetValue = if (hovered && raised && !reduceAnimations) DesktopPosterHoverScale else 1f,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = Spring.StiffnessMediumLow,

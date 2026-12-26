@@ -1,5 +1,6 @@
 package com.nuvio.app.core.auth
 
+import com.nuvio.app.core.network.SupabaseConfig
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
@@ -103,6 +104,10 @@ object DeviceLinkAuthRepository {
         nonce: String,
         deviceName: String,
     ): DeviceLinkStartResponse {
+        val webBaseUrl = SupabaseConfig.TV_LOGIN_WEB_BASE_URL.trim()
+        if (!configuration.isCustom && webBaseUrl.isNotBlank()) {
+            return startTvLoginSession(webBaseUrl, nonce, deviceName)
+        }
         val params = buildJsonObject {
             put("p_device_nonce", nonce)
             put("p_redirect_base_url", configuration.deviceLinkUrl())
@@ -119,6 +124,31 @@ object DeviceLinkAuthRepository {
                     it.verificationUriComplete.isNotBlank()
             }
             ?: throw DeviceLinkAuthException(DeviceLinkAuthFailure.Start)
+    }
+
+    /** The same QR session the TV app opens; its code is also what the poll and the exchange take. */
+    private suspend fun startTvLoginSession(
+        webBaseUrl: String,
+        nonce: String,
+        deviceName: String,
+    ): DeviceLinkStartResponse {
+        val params = buildJsonObject {
+            put("p_device_nonce", nonce)
+            put("p_redirect_base_url", webBaseUrl)
+            put("p_device_name", deviceName)
+        }
+        val session = SupabaseProvider.client.postgrest
+            .rpc("start_tv_login_session", params)
+            .decodeList<TvLoginStartResponse>()
+            .firstOrNull()
+            ?.takeIf { it.code.isNotBlank() && it.webUrl.isNotBlank() }
+            ?: throw DeviceLinkAuthException(DeviceLinkAuthFailure.Start)
+        return DeviceLinkStartResponse(
+            deviceCode = session.code,
+            userCode = session.code,
+            verificationUriComplete = session.webUrl,
+            pollIntervalSeconds = session.pollIntervalSeconds,
+        )
     }
 
     private suspend fun pollAndComplete(session: DeviceLinkStartResponse, nonce: String) {
@@ -197,8 +227,10 @@ object DeviceLinkAuthRepository {
 }
 
 internal fun formatDeviceLinkCode(value: String): String {
-    val normalized = value.uppercase().filter { it.isLetterOrDigit() }.take(6)
-    return if (normalized.length <= 3) normalized else "${normalized.take(3)}-${normalized.drop(3)}"
+    val normalized = value.uppercase().filter { it.isLetterOrDigit() }
+    // Six characters read as 3-3, the ten of a TV session as 5-5.
+    val half = if (normalized.length > 6) normalized.length / 2 else 3
+    return if (normalized.length <= half) normalized else "${normalized.take(half)}-${normalized.drop(half)}"
 }
 
 @Serializable
@@ -206,6 +238,13 @@ private data class DeviceLinkStartResponse(
     @SerialName("device_code") val deviceCode: String,
     @SerialName("user_code") val userCode: String,
     @SerialName("verification_uri_complete") val verificationUriComplete: String,
+    @SerialName("poll_interval_seconds") val pollIntervalSeconds: Int = 3,
+)
+
+@Serializable
+private data class TvLoginStartResponse(
+    val code: String,
+    @SerialName("web_url") val webUrl: String,
     @SerialName("poll_interval_seconds") val pollIntervalSeconds: Int = 3,
 )
 

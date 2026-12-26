@@ -54,7 +54,7 @@ actual object AppUpdaterPlatform {
         get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "NuvioMedia",
+        owner = "jrbatata",
         repo = "NuvioDesktop",
         channelBranch = null,
         includePrereleases = true,
@@ -153,7 +153,14 @@ actual object AppUpdaterPlatform {
     private fun launchInstaller(updateFile: File) {
         val command = when (currentOs) {
             DesktopUpdaterOs.WINDOWS -> windowsInstallerCommand(updateFile)
-            DesktopUpdaterOs.MACOS -> listOf("open", updateFile.absolutePath)
+            DesktopUpdaterOs.MACOS -> macInstallerCommand(
+                updateFile = updateFile,
+                app = replaceableMacApp(
+                    System.getProperty(jpackageAppPathProperty)
+                        ?: ProcessHandle.current().info().command().orElse(null),
+                ),
+                currentPid = ProcessHandle.current().pid(),
+            )
             DesktopUpdaterOs.LINUX -> linuxInstallerCommand(
                 method = linuxInstallMethod,
                 updateFile = updateFile,

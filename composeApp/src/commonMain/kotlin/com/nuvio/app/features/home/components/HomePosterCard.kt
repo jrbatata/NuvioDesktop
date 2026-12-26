@@ -1,5 +1,13 @@
 package com.nuvio.app.features.home.components
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import com.nuvio.app.core.ui.PosterZoomOverlayCoordinator
+import com.nuvio.app.features.home.stableKey
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -51,6 +59,46 @@ fun HomePosterCard(
         null
     }
 
+    val inLibrary = isInLibrary ?: LocalLibraryMembershipLookup.current.contains(item.id, item.type)
+    if (sharedHoverSource != null && LocalPosterExpandsInRow.current) {
+        val focusId = remember(item.stableKey()) { "poster_${item.stableKey().hashCode()}" }
+        val expanded by rememberPosterExpanded(
+            item = item,
+            enabled = !PosterZoomOverlayCoordinator.isVisible,
+            dwellMillis = posterCardStyle.hoverPreviewOpenDelayMillis,
+            focusId = focusId,
+            hoverSource = sharedHoverSource,
+        )
+        val bringIntoView = remember { BringIntoViewRequester() }
+        LaunchedEffect(expanded) {
+            if (!expanded) return@LaunchedEffect
+            delay(CARD_MORPH_MS.toLong())
+            bringIntoView.bringIntoView()
+        }
+        NuvioPosterCard(
+            title = item.name,
+            imageUrl = imageUrl,
+            modifier = modifier.bringIntoViewRequester(bringIntoView).hoverable(sharedHoverSource),
+            fallbackImageUrl = fallbackImageUrl,
+            basePosterWidthDp = desktopCatalogShelfPosterBaseWidthDp(posterCardStyle.widthDp),
+            shape = if (isLandscapeMode) NuvioPosterShape.Landscape else item.posterShape.toNuvioPosterShape(),
+            detailLine = detailLine,
+            showTitleBelow = !posterCardStyle.hideLabelsEnabled,
+            bottomLeftText = item.name.takeIf { isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank() },
+            isWatched = isWatched,
+            isInLibrary = inLibrary,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            hoverInteractionSource = sharedHoverSource,
+            focusId = focusId,
+            expanded = expanded,
+            expandedContent = { cardHeight ->
+                ExpandedPosterContent(item = item, cardHeight = cardHeight, landscapeArt = isLandscapeMode)
+            },
+        )
+        return
+    }
+
     HomePosterHoverPreview(
         item = item,
         isWatched = isWatched,
@@ -67,10 +115,9 @@ fun HomePosterCard(
             shape = if (isLandscapeMode) NuvioPosterShape.Landscape else item.posterShape.toNuvioPosterShape(),
             detailLine = detailLine,
             showTitleBelow = !posterCardStyle.hideLabelsEnabled,
-            bottomLeftLogoUrl = if (isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank()) item.logo else null,
-            bottomLeftText = if (isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank() && item.logo.isNullOrBlank() && !posterCardStyle.hideLabelsEnabled) item.name else null,
+            bottomLeftText = item.name.takeIf { isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank() },
             isWatched = isWatched,
-            isInLibrary = isInLibrary ?: LocalLibraryMembershipLookup.current.contains(item.id, item.type),
+            isInLibrary = inLibrary,
             onClick = onClick,
             onLongClick = onLongClick,
             hoverInteractionSource = sharedHoverSource,

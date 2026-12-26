@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.isDesktop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,7 +69,7 @@ enum class MetaScreenBackgroundMode {
             DominantColor -> "dominant_color"
         }
 
-        val Default: MetaScreenBackgroundMode = DominantColor
+        val Default: MetaScreenBackgroundMode = if (isDesktop) Cinematic else DominantColor
 
         fun fromLegacyCinematic(enabled: Boolean): MetaScreenBackgroundMode =
             if (enabled) Cinematic else Default

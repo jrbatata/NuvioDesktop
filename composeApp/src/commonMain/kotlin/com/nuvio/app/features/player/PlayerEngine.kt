@@ -107,6 +107,12 @@ data class PlayerControlSubtitleFont(
     val label: String,
 )
 
+/** One button that sets audio and subtitles together, such as "Original audio". */
+data class PlayerControlTrackShortcut(
+    val label: String,
+    val selected: Boolean,
+)
+
 data class PlayerControlChapter(
     val startMs: Long,
     val title: String,
@@ -334,6 +340,9 @@ data class PlayerControlsState(
     val party: PlayerControlPartyState = PlayerControlPartyState(),
     val badges: List<StreamBadge> = emptyList(),
     val chapters: List<PlayerControlChapter> = emptyList(),
+    val trackShortcuts: List<PlayerControlTrackShortcut> = emptyList(),
+    val releaseYear: String = "",
+    val moreActionsLabel: String = "More actions",
     val chapterTitleEnabled: Boolean = true,
     val chaptersLabel: String = "Chapters",
     val chaptersPanelTitle: String = "Chapters",

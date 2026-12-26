@@ -57,6 +57,7 @@ import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsRepositor
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.profiles.AvatarRepository
+import com.nuvio.app.features.profiles.PROFILE_COLORS
 import com.nuvio.app.features.profiles.RememberedStartup
 import com.nuvio.app.features.profiles.rememberedStartup
 import com.nuvio.app.features.profiles.NuvioProfile
@@ -77,6 +78,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.profile_label_number
+import org.jetbrains.compose.resources.getString
 
 internal suspend fun warmProfileBoundRepositories() {
     withContext(Dispatchers.Default) {
@@ -374,11 +378,22 @@ internal fun AppGate(
         return true
     }
 
+    suspend fun openStarterProfileEditor() {
+        autoSkipProfileSelection = true
+        skipProfileSelectionEnterAnimation = true
+        val starterName = getString(Res.string.profile_label_number, 1)
+        ProfileRepository.createProfile(
+            name = starterName,
+            avatarColorHex = PROFILE_COLORS.first(),
+        )
+        editingProfile = ProfileRepository.state.value.profiles.firstOrNull()
+        gateScreen = AppGateScreen.ProfileEdit.name
+    }
+
     suspend fun enterProfileGate(profiles: List<NuvioProfile>, syncOnEnter: Boolean) {
         profileSelectionLoading = false
         if (profiles.isEmpty()) {
-            autoSkipProfileSelection = true
-            gateScreen = AppGateScreen.ProfileSelection.name
+            openStarterProfileEditor()
             return
         }
 
@@ -556,13 +571,36 @@ internal fun AppGate(
                     )
                 }
                 AppGateScreen.ProfileEdit.name -> {
+                    val leaveProfileEditor: () -> Unit = {
+                        if (ProfileRepository.state.value.profiles.isEmpty()) {
+                            scope.launch { AuthRepository.signOut() }
+                        } else {
+                            gateScreen = AppGateScreen.ProfileSelection.name
+                        }
+                    }
                     PlatformBackHandler(enabled = gateScreen == AppGateScreen.ProfileEdit.name) {
-                        gateScreen = AppGateScreen.ProfileSelection.name
+                        leaveProfileEditor()
                     }
                     ProfileEditScreen(
                         profile = editingProfile,
-                        onBack = { gateScreen = AppGateScreen.ProfileSelection.name },
-                        onSaved = { gateScreen = AppGateScreen.ProfileSelection.name },
+                        onBack = leaveProfileEditor,
+                        onSaved = {
+                            val savedProfiles = ProfileRepository.state.value.profiles
+                            val onlyProfile = savedProfiles.singleOrNull()
+                            if (
+                                autoSkipProfileSelection &&
+                                onlyProfile != null &&
+                                !onlyProfile.pinEnabled
+                            ) {
+                                scope.launch {
+                                    selectProfile(onlyProfile, sync = true)
+                                    gateScreen = AppGateScreen.Main.name
+                                    autoSkipProfileSelection = false
+                                }
+                            } else {
+                                gateScreen = AppGateScreen.ProfileSelection.name
+                            }
+                        },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

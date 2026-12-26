@@ -750,6 +750,8 @@ private fun ContinueWatchingCard(
                     .fillMaxSize()
                     .then(if (shouldBlurArtwork) Modifier.blur(18.dp) else Modifier)
                     .drawWithCache {
+                        // The desktop card brings its own progressive blur and shade.
+                        if (isDesktop) return@drawWithCache onDrawWithContent { drawContent() }
                         val startY = size.height * 0.45f
                         val gradient = Brush.verticalGradient(
                             colorStops = arrayOf(
@@ -776,6 +778,22 @@ private fun ContinueWatchingCard(
             )
         }
         if (item.shufflePlayback) ShuffleBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
+        if (isDesktop) {
+            ContinueWatchingTvOverlay(
+                artworkUrl = imageUrl?.let { cloudLibraryDisplayArtworkUrl(it) },
+                title = item.title,
+                caption = listOfNotNull(
+                    if (item.seasonNumber != null && item.episodeNumber != null) {
+                        stringResource(Res.string.cw_card_episode, item.seasonNumber, item.episodeNumber)
+                    } else {
+                        null
+                    },
+                    continueWatchingTimeLeft(item) ?: badgeText,
+                ).joinToString(" · "),
+                progressFraction = item.progressFraction.takeIf { it > 0f },
+            )
+            return@Box
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -860,6 +878,20 @@ private fun ContinueWatchingCard(
                 )
             }
         }
+    }
+}
+
+/** "42m" or "1h 5m", as on the TV card; null when the length or the position is unknown. */
+@Composable
+private fun continueWatchingTimeLeft(item: ContinueWatchingItem): String? {
+    if (item.durationMs <= 0L || item.progressFraction <= 0f) return null
+    val position = item.resumePositionMs.takeIf { it > 0L }
+        ?: (item.durationMs * item.progressFraction.coerceIn(0f, 1f)).toLong()
+    val minutes = ((item.durationMs - position) / 60_000L).toInt().coerceAtLeast(1)
+    return if (minutes >= 60) {
+        stringResource(Res.string.cw_card_hours, minutes / 60, minutes % 60)
+    } else {
+        stringResource(Res.string.cw_card_minutes, minutes)
     }
 }
 

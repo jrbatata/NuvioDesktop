@@ -30,7 +30,7 @@ internal class DesktopSystemTrayIcon(
             addSeparator()
             add(MenuItem(quitLabel).apply { addActionListener { onQuit() } })
         }
-        val icon = TrayIcon(image, "Nuvio", popupMenu).apply {
+        val icon = TrayIcon(image, "Kino", popupMenu).apply {
             isImageAutoSize = true
             addActionListener { onOpen() }
         }

@@ -14,6 +14,7 @@ data class ThemeColorPalette(
     val background: Color = Color(0xFF0D0D0D),
     val backgroundElevated: Color = Color(0xFF1A1A1A),
     val backgroundCard: Color = Color(0xFF242424),
+    val surfaceVariant: Color = backgroundCard,
 )
 
 internal fun dominantBackdropBlendColor(dominantColor: Color, backgroundColor: Color): Color {
@@ -177,10 +178,12 @@ object ThemeColors {
         onSecondary = Color(0xFF111111),
         onSecondaryVariant = Color(0xFF111111),
         focusRing = Color(0xFFFFFFFF),
-        focusBackground = Color(0xFF303030),
-        background = Color(0xFF0D0D0D),
-        backgroundElevated = Color(0xFF1A1A1A),
-        backgroundCard = Color(0xFF222222),
+        focusBackground = Color(0xFF3A3A3C),
+        // Very dark blue-grey canvas with surfaces one and two steps above it.
+        background = Color(0xFF0E1015),
+        backgroundElevated = Color(0xFF1A1D24),
+        backgroundCard = Color(0xFF1A1D24),
+        surfaceVariant = Color(0xFF282C35),
     )
 
     fun getColorPalette(

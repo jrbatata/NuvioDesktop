@@ -3,11 +3,11 @@ package com.nuvio.app.core.ui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.nuvio.app.features.settings.NavBarStyle
 import dev.chrisbanes.haze.HazeState
 
 internal actual val floatingNavigationGlowSupported: Boolean = true
 
+/** The desktop draws [DesktopTopMenu] instead. */
 @Composable
 internal actual fun FloatingNavigationBar(
     items: List<FloatingNavigationItem>,
@@ -17,14 +17,4 @@ internal actual fun FloatingNavigationBar(
     contentPadding: PaddingValues,
     compactSize: Boolean,
     glowEnabled: Boolean,
-) {
-    DesktopNavigationBar(
-        items = items,
-        modifier = modifier,
-        scrollState = scrollState,
-        hazeState = hazeState,
-        contentPadding = contentPadding,
-        navBarStyle = if (compactSize || scrollState?.labelVisibility == 0f) NavBarStyle.COMPACT else NavBarStyle.EXPANDED,
-        glowEnabled = glowEnabled,
-    )
-}
+) = Unit

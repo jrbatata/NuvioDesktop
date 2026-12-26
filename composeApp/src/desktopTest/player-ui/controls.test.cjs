@@ -76,10 +76,45 @@ test("pointer hover holds controls until the pointer leaves the button", async t
   assert.equal(await hidden(page), true);
 });
 
+test("the volume button opens a vertical slider that closes on Escape, outside or with the controls", async t => {
+  const page = await player(t);
+  const slider = page.locator("#volumeSlider");
+  const open = () => page.locator("#volumeControl").evaluate(el => el.classList.contains("open"));
+  assert.equal(await slider.isVisible(), false);
+  await page.click("#volumeButton");
+  assert.deepEqual(await commands(page), []);
+  assert.equal(await slider.isVisible(), true);
+  await page.waitForTimeout(200);
+  const box = await slider.boundingBox();
+  assert.ok(box.height > box.width);
+  await page.mouse.click(box.x + box.width / 2, box.y + 12);
+  assert.ok(Number(await slider.inputValue()) > 150);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 12);
+  assert.ok(Number(await slider.inputValue()) < 50);
+  await commands(page);
+  await page.keyboard.press("Escape");
+  assert.equal(await open(), false);
+  assert.deepEqual(await commands(page), []);
+  await page.click("#volumeButton");
+  await page.mouse.click(500, 300);
+  assert.equal(await open(), false);
+  await page.click("#volumeButton");
+  const again = await slider.boundingBox();
+  await page.mouse.move(again.x + 10, again.y + 30);
+  await page.clock.runFor(3600);
+  assert.equal(await open(), true);
+  await page.mouse.move(500, 300);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.clock.runFor(3600);
+  assert.equal(await hidden(page), true);
+  assert.equal(await open(), false);
+});
+
 test("arrow keys adjust a focused volume slider without seeking", async t => {
   const page = await player(t);
+  await page.click("#volumeButton");
   await page.focus("#volumeSlider");
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowUp");
   assert.deepEqual(await commands(page), ["volumeChange"]);
   await page.focus("#playerRoot");
   await page.keyboard.press("ArrowRight");
@@ -101,7 +136,8 @@ test("external player handoff is available only on supported streams", async t =
 
 test("space activates a focused button and only toggles playback on the video", async t => {
   const page = await player(t);
-  await page.focus("#volumeButton");
+  await page.click("#volumeButton");
+  await page.focus("#muteButton");
   await page.keyboard.press("Space");
   assert.deepEqual(await commands(page), ["volumeChangeTemporary"]);
   await page.focus("#playerRoot");
@@ -128,6 +164,8 @@ test("Tab reveals video controls and holds them while keyboard focus is inside",
   await page.clock.runFor(3600);
   await page.keyboard.press("Tab");
   assert.equal(await hidden(page), false);
+  await page.focus("#volumeButton");
+  await page.keyboard.press("Enter");
   await page.focus("#volumeSlider");
   await page.clock.runFor(3600);
   assert.equal(await hidden(page), false);
